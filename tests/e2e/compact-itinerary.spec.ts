@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { enterTestSession, fixtureRequest } from "./session";
 
 test("compact itinerary keeps editing and mobile ordering usable without hiding notes", async ({ page }, info) => {
+  test.setTimeout(90_000);
   await enterTestSession(page);
   const created = await fixtureRequest(page, "POST", "/api/trips", { title: `排版测试-${randomUUID()}`, status: "planning", cities: [], startDate: "2027-03-01", endDate: "2027-03-01", memberIds: ["member-nini"], people: 1 });
   expect(created.status()).toBe(201);

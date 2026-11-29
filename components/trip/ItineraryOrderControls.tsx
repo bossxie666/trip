@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Ellipsis } from "lucide-react";
+import { ItineraryActionIcon } from "./ItineraryActionIcon";
 import { useWorkspaceNavigation } from "./useWorkspaceNavigation";
 
 export function ItineraryOrderControls({ slug, dayId, itemId, itemIds, locked }: { slug: string; dayId: string; itemId: string; itemIds: string[]; locked: boolean }) {
@@ -38,13 +38,13 @@ export function ItineraryOrderControls({ slug, dayId, itemId, itemIds, locked }:
     finally { submitting.current = false; setBusy(false); }
   }
   const actions = (mobile: boolean) => <>
-    <button type="button" aria-label="上移" title="上移" disabled={locked || busy || index <= 0} onClick={() => void move(-1)}><ArrowUp size={16} aria-hidden="true" />{mobile && <span>上移</span>}</button>
-    <button type="button" aria-label="下移" title="下移" disabled={locked || busy || index < 0 || index >= itemIds.length - 1} onClick={() => void move(1)}><ArrowDown size={16} aria-hidden="true" />{mobile && <span>下移</span>}</button>
+    <button type="button" aria-label="上移" title="上移" disabled={locked || busy || index <= 0} onClick={() => void move(-1)}><ItineraryActionIcon kind="up" />{mobile && <span>上移</span>}</button>
+    <button type="button" aria-label="下移" title="下移" disabled={locked || busy || index < 0 || index >= itemIds.length - 1} onClick={() => void move(1)}><ItineraryActionIcon kind="down" />{mobile && <span>下移</span>}</button>
   </>;
   return <div className="item-order-controls" role="group" aria-label="调整行程顺序" aria-busy={busy || undefined}>
     <div className="item-order-desktop">{actions(false)}</div>
     <details ref={menu} className="item-order-mobile" onToggle={event => setMenuOpen(event.currentTarget.open)}>
-      <summary aria-label="更多行程操作" title="更多行程操作"><Ellipsis size={18} aria-hidden="true" /></summary>
+      <summary aria-label="更多行程操作" title="更多行程操作"><ItineraryActionIcon kind="more" size={18} /></summary>
       <div className="item-order-popover">{actions(true)}</div>
     </details>
     {error && <small className="item-order-error" role="alert">{error}</small>}
