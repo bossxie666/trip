@@ -20,10 +20,24 @@ export function TravelDesk({data}:{data:Awaited<ReturnType<typeof getHomeDesk>>}
         const response=await fetch("/assets/travel-desk/desk.html?v=navigation-20261106",{signal:controller.signal});
         if(!response.ok)throw new Error("DESK_UNAVAILABLE");
         const html=await response.text();
-        const moduleUrl="/assets/travel-desk/desk.js?v=ribbon-20261129";
+        const moduleUrl="/assets/travel-desk/desk.js?v=visible-photos-20261129";
         const deskModule=await import(/* @vite-ignore */ moduleUrl);
         if(controller.signal.aborted)return;
-        shadow.innerHTML=html;
+        // Attach the desk only after its stylesheet is available. Inserting
+        // unstyled shadow content first briefly expands every carousel photo
+        // into normal flow and shifts the book and the rest of the page.
+        const template=document.createElement("template");
+        template.innerHTML=html;
+        const stylesheet=template.content.querySelector<HTMLLinkElement>('link[rel="stylesheet"]');
+        if(stylesheet){
+          const css=await fetch(stylesheet.href,{signal:controller.signal});
+          if(!css.ok)throw new Error("DESK_STYLES_UNAVAILABLE");
+          const style=document.createElement("style");
+          style.textContent=await css.text();
+          stylesheet.replaceWith(style);
+        }
+        if(controller.signal.aborted)return;
+        shadow.replaceChildren(template.content);
         cleanup=await deskModule.mount(shadow,data,controller.signal,(href: string)=>{
           const url=new URL(href,window.location.href);
           if(url.origin!==window.location.origin||!/^https?:$/.test(url.protocol))return false;
