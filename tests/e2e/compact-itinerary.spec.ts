@@ -2,9 +2,11 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { enterTestSession, fixtureRequest } from "./session";
 
-test("compact itinerary keeps editing and mobile ordering usable without hiding notes", async ({ page }, info) => {
+test("compact itinerary keeps editing and mobile ordering usable without hiding notes", async ({ page, request }, info) => {
   test.setTimeout(90_000);
   await enterTestSession(page);
+  // Only the synthetic local fixture session, retained so timeout cleanup cannot leak a trip into later tests.
+  const fixtureCookie = (await page.context().cookies()).filter(item => item.domain === "127.0.0.1").map(item => `${item.name}=${item.value}`).join("; ");
   const created = await fixtureRequest(page, "POST", "/api/trips", { title: `排版测试-${randomUUID()}`, status: "planning", cities: [], startDate: "2027-03-01", endDate: "2027-03-01", memberIds: ["member-nini"], people: 1 });
   expect(created.status()).toBe(201);
   const { trip } = await created.json();
@@ -38,6 +40,7 @@ test("compact itinerary keeps editing and mobile ordering usable without hiding 
       expect(await page.getByRole("button", { name: "＋ 添加行程", exact: true }).evaluate(element => getComputedStyle(element).position)).toBe("static");
       await expect(more).toBeVisible();
       await more.click();
+      await expect.poll(async () => (await first.locator(".item-order-popover").boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(0);
       await expect(first.getByRole("button", { name: "上移", exact: true })).toBeDisabled();
       await page.keyboard.press("Escape");
       await expect(more).toBeFocused();
@@ -56,5 +59,5 @@ test("compact itinerary keeps editing and mobile ordering usable without hiding 
     await page.reload();
     await expect(rows.first().getByRole("heading")).toHaveText(titles[1]);
     await page.screenshot({ path: `work/compact-itinerary-${info.project.name}.png`, fullPage: true });
-  } finally { await fixtureRequest(page, "DELETE", root); }
+  } finally { await request.delete(root, { headers: { cookie: fixtureCookie } }); }
 });

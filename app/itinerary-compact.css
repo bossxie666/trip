@@ -187,5 +187,6 @@
   .compact-itinerary .item-order-mobile > summary::-webkit-details-marker { display: none; }
   .compact-itinerary .item-order-mobile:not([open]) .item-order-popover { display: none; }
   .compact-itinerary .item-order-popover { position: absolute; right: 0; bottom: calc(100% + 4px); z-index: 8; display: grid; width: 116px; padding: 5px; border: 1px solid var(--journal-rule); border-radius: 6px; background: #fffaf0; box-shadow: 0 6px 16px #16283d20; }
+  .compact-itinerary .item-order-mobile[data-placement="below"] .item-order-popover { top: calc(100% + 4px); bottom: auto; }
   .trip-journal-workspace .compact-itinerary .item-order-popover button { justify-content: flex-start; gap: 10px; width: 100%; height: 44px; padding: 0 10px; font-size: 12px; }
 }

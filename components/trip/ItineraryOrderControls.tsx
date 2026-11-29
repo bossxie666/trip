@@ -8,6 +8,7 @@ export function ItineraryOrderControls({ slug, dayId, itemId, itemIds, locked }:
   const [busy, setBusy] = useState(false), index = itemIds.indexOf(itemId);
   const [error, setError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuBelow, setMenuBelow] = useState(false);
   const menu = useRef<HTMLDetailsElement>(null);
   const submitting = useRef(false);
   useEffect(() => {
@@ -43,7 +44,11 @@ export function ItineraryOrderControls({ slug, dayId, itemId, itemIds, locked }:
   </>;
   return <div className="item-order-controls" role="group" aria-label="调整行程顺序" aria-busy={busy || undefined}>
     <div className="item-order-desktop">{actions(false)}</div>
-    <details ref={menu} className="item-order-mobile" onToggle={event => setMenuOpen(event.currentTarget.open)}>
+    <details ref={menu} className="item-order-mobile" data-placement={menuBelow ? "below" : "above"} onToggle={event => {
+      const element = event.currentTarget;
+      setMenuOpen(element.open);
+      if (element.open) setMenuBelow((element.querySelector("summary")?.getBoundingClientRect().top ?? 0) < 116);
+    }}>
       <summary aria-label="更多行程操作" title="更多行程操作"><ItineraryActionIcon kind="more" size={18} /></summary>
       <div className="item-order-popover">{actions(true)}</div>
     </details>
