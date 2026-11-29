@@ -454,6 +454,12 @@ test("E0B data foundation", async (t) => {
     assert.equal(dayLabel.resolveDayLabel({ id: "label-day", dayNumber: 1, date: "2027-01-01", title: "上海→杭州" }, [], cities), "Day 1");
     assert.equal(dayLabel.resolveDayLabel({ id: "label-day", dayNumber: 1, date: "2027-01-01", title: "错误旧标题" }, [{ type: "flight", startDateLocal: "2027-01-01", endDateLocal: "2027-01-01", originPlace: { cityId: "city-shadow-shanghai" }, destinationPlace: { cityId: "city-shadow-hangzhou" } }], cities), "上海→杭州");
     assert.equal(dayLabel.resolveDayLabel({ id: "label-day", dayNumber: 1, date: "2027-01-01", title: "错误旧标题" }, [{ type: "flight", startDateLocal: "2027-01-01", endDateLocal: "2027-01-01", originLabel: "深圳", destinationLabel: "上海" }], cities), "深圳→上海");
+    assert.equal(dayLabel.resolveDayLabel({ id: "label-day", dayNumber: 5, date: "2024-05-24" }, [{
+      type: "other", startDateLocal: "2024-05-24", endDateLocal: "2024-05-24",
+      originPlace: { cityId: "zhangye", district: "甘州区" },
+      destinationPlace: { cityId: "jiuquan", district: "敦煌市" },
+    }], [{ id: "zhangye", name: "张掖" }, { id: "jiuquan", name: "酒泉" }]), "张掖→敦煌");
+
     assert.equal(dayLabel.resolveDayLabel({ id: "label-day", dayNumber: 1, date: "2027-01-01", title: "错误旧标题" }, [
       { type: "flight", startDateLocal: "2027-01-01", originLabel: "深圳", destinationLabel: "上海" },
       { type: "train", startDateLocal: "2027-01-01", originLabel: "广州", destinationLabel: "上海" },

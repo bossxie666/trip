@@ -1,4 +1,6 @@
-export type DayLabelBooking = { type: string; startDateLocal?: string | null; endDateLocal?: string | null; startAt?: string | null; endAt?: string | null; timezone?: string | null; originPlace?: { cityId?: string | null } | null; destinationPlace?: { cityId?: string | null } | null; originLabel?: string | null; destinationLabel?: string | null };
+type DayLabelPlace = { cityId?: string | null; district?: string | null };
+
+export type DayLabelBooking = { type: string; startDateLocal?: string | null; endDateLocal?: string | null; startAt?: string | null; endAt?: string | null; timezone?: string | null; originPlace?: DayLabelPlace | null; destinationPlace?: DayLabelPlace | null; originLabel?: string | null; destinationLabel?: string | null };
 export type DayLabelCity = { id: string; name: string };
 
 function dayFromInstant(value: string | null | undefined, timezone?: string | null) {
@@ -30,10 +32,15 @@ export function resolveDayLabel(day: { id: string; dayNumber: number; date?: str
     const end = booking.endDateLocal || dayFromInstant(booking.endAt, booking.timezone) || start;
     return start === day.date || end === day.date;
   });
-  const cityName = (cityId: string | null | undefined) => cities.find((city) => city.id === cityId)?.name || null;
+  const cityName = (place?: DayLabelPlace | null) => {
+    const district = place?.district?.trim();
+    // AMap can record a county-level city such as 敦煌市 under its prefecture 酒泉.
+    if (district?.endsWith("市")) return district.slice(0, -1);
+    return cities.find((city) => city.id === place?.cityId)?.name || null;
+  };
   const labels = [...new Set(matchingBookings.map((booking) => {
-    const origin = cityName(booking.originPlace?.cityId) || booking.originLabel || null;
-    const destination = cityName(booking.destinationPlace?.cityId) || booking.destinationLabel || null;
+    const origin = cityName(booking.originPlace) || booking.originLabel || null;
+    const destination = cityName(booking.destinationPlace) || booking.destinationLabel || null;
     return origin && destination ? `${origin}→${destination}` : null;
   }).filter((label): label is string => Boolean(label)))];
   // Multiple people may arrive independently. A conflicting set of routes is
