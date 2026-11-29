@@ -1,4 +1,4 @@
-import { isTransportBooking } from "./booking-semantics.ts";
+import { isGroundTransferBooking, isTransportBooking } from "./booking-semantics.ts";
 
 /**
  * The planning timeline's single read-model assembler.
@@ -127,7 +127,8 @@ function timeFromInstant(value: string | null | undefined, timezone?: string | n
 
 function endpointForDay(booking: TimelineBookingInput, dayId: string, date: string | null) {
   const startDate = booking.startDateLocal || dayFromInstant(booking.startAt, booking.timezone);
-  const endDate = booking.endDateLocal || dayFromInstant(booking.endAt, booking.timezone) || startDate;
+  // An unknown arrival date must not turn a multi-day journey into a same-day arrival.
+  const endDate = booking.endDateLocal || dayFromInstant(booking.endAt, booking.timezone);
   if (!date) return { origin: true, destination: true, startDate, endDate };
   return { origin: startDate === date, destination: endDate === date, startDate, endDate };
 }
@@ -150,7 +151,10 @@ function localMinutes(value: string | null | undefined) {
 function nodeBucket(node: TimelineNode) {
   if (node.nodeKind === "anchor") return node.anchorKind === "end" ? 5 : 0;
   if (node.timeLocal && localMinutes(node.timeLocal) != null) return 1;
+  if (node.source === "itinerary" && /退房/.test(node.title) && /酒店|民宿|客栈|旅馆/.test(node.title)) return 1.5;
   if (node.endpoint === "origin") return 2;
+  if (node.endpoint === "destination" && node.booking && isGroundTransferBooking(node.booking)
+    && node.booking.startDateLocal && node.booking.startDateLocal === node.booking.endDateLocal) return 2;
   if (node.endpoint === "destination") return 4;
   return 3;
 }
@@ -158,6 +162,11 @@ function nodeBucket(node: TimelineNode) {
 function compareNodes(a: TimelineNode, b: TimelineNode) {
   const bucketDifference = nodeBucket(a) - nodeBucket(b);
   if (bucketDifference) return bucketDifference;
+  if (nodeBucket(a) === 2 && a.bookingId && b.bookingId) {
+    const order = a.bookingId.localeCompare(b.bookingId);
+    if (order) return order;
+    if (a.endpoint !== b.endpoint) return a.endpoint === "origin" ? -1 : 1;
+  }
   if (nodeBucket(a) === 1) {
     // A long-distance Booking is an atomic edge. Sort both endpoints by the
     // departure time so another timed Item cannot be inserted between them.

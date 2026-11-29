@@ -5,6 +5,7 @@ import "../../../workspace-base.css";
 import "../../../budget-overrides.css";
 import "../../../participant-presence.css";
 import "../../../trip-workspace-visuals.css";
+import "../../../itinerary-compact.css";
 import type { Metadata } from "next";
 import { getPlanWorkspace } from "@/services/plan-workspace-service.server";
 import { findTripMetadataBySlug } from "@/services/trip-repository.server";

@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { buildIdentitySwitchReturnTo } from "../services/identity-navigation.ts";
 import { summarizeAccommodation } from "../services/accommodation-summary.ts";
-import { isTransportBooking, railwayDisplayLabel } from "../services/booking-semantics.ts";
+import { isTransportBooking, railwayDisplayLabel, transportDisplayLabel } from "../services/booking-semantics.ts";
 import { isFerryLeg, transitLineSummary } from "../services/amap/route-presentation.ts";
 import { selectUpcomingTrip } from "../services/upcoming-trip.ts";
 import { knowledgeHref } from "../services/knowledge-navigation.ts";
@@ -131,6 +131,8 @@ test("derives one accommodation summary without double-counting booking totals",
 });
 
 test("classifies explicit service bookings without using city boundaries", () => {
+  assert.equal(transportDisplayLabel({ type: "other", title: "包车 · 秋果酒店 → 古塞庭民宿" }), "包车 / 接送");
+  assert.equal(transportDisplayLabel({ type: "other", title: "轮渡 · 码头甲 → 码头乙" }), "客轮 / 班次交通");
   assert.equal(isTransportBooking({ type: "train", originPlaceId: "hz-south", destinationPlaceId: "hz-east" }), true);
   assert.equal(isTransportBooking({ type: "other", originPlaceId: "pier-a", destinationPlaceId: "pier-b" }), true);
   assert.equal(isTransportBooking({ type: "other", originPlaceId: null, destinationPlaceId: null }), false);
@@ -591,7 +593,7 @@ test("keeps V2.4-R1 primary actions, page scrolling, and main editor ownership c
   assert.match(transport, /submitLabel=\{`加入 \$\{targetDayLabel\}`\}/);
   assert.match(transport, /dynamic\(\(\) => import\("\.\/PlanAddEditor"\)/);
   assert.match(transport, /dirty=\{dirty\} busy=\{saving\}/);
-  assert.match(transport, /finally \{ setSaving\(false\); \}/);
+  assert.match(transport, /finally\s*\{[^}]*setSaving\(false\);/);
   assert.doesNotMatch(transport, /公共交通/);
   assert.match(presence, /modalOwner = `presence:\$\{slug\}:\$\{dayId\}`/);
   assert.match(placeDiscovery, /modalOwner = `place-discovery:\$\{slug\}`/);
@@ -640,7 +642,7 @@ test("releases save state after success, API errors, refresh errors, and request
     "PlanAddEditor.tsx", "PlaceDiscoveryEditor.tsx", "RecommendationAddControl.tsx",
     "BookingCreateEditor.tsx", "BookingEditor.tsx", "BookingPlaceControl.tsx",
     "BudgetWorkspace.tsx", "BudgetEditors.tsx", "DayPresenceEditor.tsx", "EditTripDialog.tsx",
-    "ItineraryItemControl.tsx", "ItineraryItemPlaceControl.tsx", "ItineraryOrderControls.tsx",
+    "ItineraryItemEditor.tsx", "ItineraryItemPlaceControl.tsx", "ItineraryOrderControls.tsx",
     "NewTripForm.tsx", "PlanMap.tsx",
   ];
   for (const file of files) {
@@ -1232,7 +1234,10 @@ test("retires the old Shanghai Hangzhou detail behind the planning workspace", a
   assert.equal(plan.status, 200);
   const html = await plan.text();
   assert.match(html, /TRIP CONSOLE/); assert.match(html, /上海迪士尼/);
-  assert.match(html, /<button[^>]*aria-haspopup="dialog"[^>]*aria-expanded="false"[^>]*>编辑事项<\/button>/);
+  assert.match(html, /<button[^>]*aria-label="编辑事项"[^>]*aria-haspopup="dialog"[^>]*aria-expanded="false"[^>]*>/);
+  assert.match(html, /class="plan-timeline compact-itinerary"/);
+  assert.match(html, /class="timeline-time"/);
+  assert.doesNotMatch(html, />可调整</);
   assert.doesNotMatch(html, /<textarea[^>]*>[^<]*<\/textarea>/);
   assert.doesNotMatch(html, /Starter Project|react-loading-skeleton|简单方位图/);
 });
@@ -1248,7 +1253,7 @@ test("renders the E1 planning workspace from Booking, Recommendation and Itinera
   assert.doesNotMatch(html, /SZX-SHA-HGH|开始做选择|跳进地理书的旅行/);
 
   const day2Html = await (await render(`/trips/shanghai-hangzhou-2026/plan?view=planning&day=${day2}`)).text();
-  for (const label of ["武康大楼", "外滩", "东方明珠", "上海 → 杭州", "地点待确认"]) assert.match(day2Html, new RegExp(label));
+  for (const label of ["武康大楼", "外滩", "东方明珠", "上海 → 杭州", "未关联地图位置"]) assert.match(day2Html, new RegExp(label));
   const day3Html = await (await render(`/trips/shanghai-hangzhou-2026/plan?view=planning&day=${day3}`)).text();
   for (const label of ["灵隐寺", "财神庙", "西湖"]) assert.match(day3Html, new RegExp(label));
   assert.match(await (await render(`/trips/shanghai-hangzhou-2026/plan?view=planning&day=${day4}`)).text(), /桐庐一日攻略 \/ 桐庐往返/);
@@ -2241,6 +2246,7 @@ test("keeps SDK dynamic compilation confined to an authenticated map document", 
     assert.match(csp, /frame-ancestors 'self'/);
     assert.match(csp, /script-src 'unsafe-inline' 'unsafe-eval' https:\/\/\*\.amap\.com/);
     assert.doesNotMatch(csp, /script-src[^;]* 'self'/);
+    assert.match(csp, /script-src[^;]* https?:\/\/[^/; ]+\/_AMapService\//);
     const html = await frame.text();
     assert.match(html, /id="map"/);
     assert.doesNotMatch(html, /<script|password|nini|<form/);

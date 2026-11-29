@@ -2,7 +2,7 @@
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import { readCookie, sessionCookieName, verifySessionMemberId } from "../services/session";
 import { safeInternalReturnTo } from "../services/return-to";
-import { mapCanvasPath, mapCanvasCsp, mapCanvasResponse } from "../services/map-canvas";
+import { mapCanvasPath, mapCanvasCspForOrigin, mapCanvasResponse } from "../services/map-canvas";
 import { runWithVerifiedSession } from "../services/session-request-context.server";
 import { hasValidRequestOrigin, apiError } from "../services/api-response";
 
@@ -55,7 +55,7 @@ function withSecurityHeaders(response: Response, url: URL, requestId: string, ti
   headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
   headers.set("content-security-policy", "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob: https:; font-src 'self' data: https:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' https:; connect-src 'self' https:; worker-src 'self' blob:");
   if (url.pathname === mapCanvasPath) {
-    headers.set("content-security-policy", mapCanvasCsp);
+    headers.set("content-security-policy", mapCanvasCspForOrigin(url.origin));
     headers.set("x-frame-options", "SAMEORIGIN");
   }
   if (url.protocol === "https:") headers.set("strict-transport-security", "max-age=31536000; includeSubDomains");

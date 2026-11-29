@@ -25,6 +25,7 @@ export type CreateItineraryItemInput = {
 };
 
 export type UpdateItineraryItemInput = {
+  itemType?: ItineraryItemType;
   title?: string;
   note?: string | null;
   placeId?: string | null;
@@ -112,6 +113,8 @@ export async function updateItineraryItem(tripId: string, id: string, input: Upd
   await assertTripMember(tripId, actorMemberId);
   const item = (await db.select().from(itineraryItemRecords).where(and(eq(itineraryItemRecords.id, id), eq(itineraryItemRecords.tripId, tripId))).limit(1))[0];
   if (!item) throw new Error("ITINERARY_ITEM_NOT_FOUND");
+  const itemType = input.itemType ?? item.itemType;
+  if (!["place", "meal", "transit", "lodging", "activity", "note"].includes(itemType)) throw new Error("INVALID_ITINERARY_TYPE");
   const title = input.title === undefined ? item.title : input.title.trim();
   if (!title) throw new Error("ITINERARY_TITLE_REQUIRED");
   const startTimeLocal = input.startTimeLocal === undefined ? item.startTimeLocal : input.startTimeLocal;
@@ -140,7 +143,7 @@ export async function updateItineraryItem(tripId: string, id: string, input: Upd
   }
   const now = new Date().toISOString(), note = input.note === undefined ? item.note : input.note;
   if (targetDayId === item.dayId) {
-    await db.update(itineraryItemRecords).set({ title, knowledgeTitleOverride, note, placeId: nextPlaceId, startTimeLocal, endTimeLocal, timeMode, openingHoursNote, durationMinutes, updatedByMemberId: actorMemberId, updatedAt: now }).where(and(eq(itineraryItemRecords.id, id), eq(itineraryItemRecords.tripId, tripId)));
+    await db.update(itineraryItemRecords).set({ title, knowledgeTitleOverride, note, itemType, placeId: nextPlaceId, startTimeLocal, endTimeLocal, timeMode, openingHoursNote, durationMinutes, updatedByMemberId: actorMemberId, updatedAt: now }).where(and(eq(itineraryItemRecords.id, id), eq(itineraryItemRecords.tripId, tripId)));
   } else {
     if (item.lockedAt != null) throw new Error("ITINERARY_ITEM_LOCKED");
     const [sourceItems, targetHighest] = await Promise.all([
@@ -148,7 +151,7 @@ export async function updateItineraryItem(tripId: string, id: string, input: Upd
       db.select({ value: max(itineraryItemRecords.sortOrder) }).from(itineraryItemRecords).where(and(eq(itineraryItemRecords.tripId, tripId), eq(itineraryItemRecords.dayId, targetDayId))),
     ]);
     const remainingIds = sourceItems.map((row) => row.id).filter((itemId) => itemId !== id), targetSortOrder = (targetHighest[0]?.value ?? 0) + 1;
-    const d1 = getRuntimeEnv().DB, statements = [d1.prepare("UPDATE itinerary_items SET day_id = ?, sort_order = ?, title = ?, knowledge_title_override = ?, note = ?, place_id = ?, start_time_local = ?, end_time_local = ?, time_mode = ?, opening_hours_note = ?, duration_minutes = ?, updated_by_member_id = ?, updated_at = ? WHERE id = ? AND trip_id = ?").bind(targetDayId, targetSortOrder, title, knowledgeTitleOverride, note, nextPlaceId, startTimeLocal, endTimeLocal, timeMode, openingHoursNote, durationMinutes, actorMemberId, now, id, tripId)];
+    const d1 = getRuntimeEnv().DB, statements = [d1.prepare("UPDATE itinerary_items SET day_id = ?, sort_order = ?, title = ?, knowledge_title_override = ?, note = ?, item_type = ?, place_id = ?, start_time_local = ?, end_time_local = ?, time_mode = ?, opening_hours_note = ?, duration_minutes = ?, updated_by_member_id = ?, updated_at = ? WHERE id = ? AND trip_id = ?").bind(targetDayId, targetSortOrder, title, knowledgeTitleOverride, note, itemType, nextPlaceId, startTimeLocal, endTimeLocal, timeMode, openingHoursNote, durationMinutes, actorMemberId, now, id, tripId)];
     for (const [index, itemId] of remainingIds.entries()) statements.push(d1.prepare("UPDATE itinerary_items SET sort_order = ?, updated_at = ? WHERE id = ? AND day_id = ? AND trip_id = ?").bind(-(index + 1), now, itemId, item.dayId, tripId));
     for (const [index, itemId] of remainingIds.entries()) statements.push(d1.prepare("UPDATE itinerary_items SET sort_order = ?, updated_at = ? WHERE id = ? AND day_id = ? AND trip_id = ?").bind(index + 1, now, itemId, item.dayId, tripId));
     await d1.batch(statements);

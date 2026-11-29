@@ -26,8 +26,13 @@ export function railwayDisplayLabel(title: string) {
   return "火车";
 }
 
+export function isGroundTransferBooking(booking: TransportBookingLike & { title: string }) {
+  return booking.type === "other" && /包车|接送|拼车|自驾/.test(booking.title);
+}
+
 export function transportDisplayLabel(booking: TransportBookingLike & { title: string }) {
   if (booking.type === "flight") return "飞机";
   if (booking.type === "train") return railwayDisplayLabel(booking.title);
+  if (isGroundTransferBooking(booking)) return "包车 / 接送";
   return "客轮 / 班次交通";
 }

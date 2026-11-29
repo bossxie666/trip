@@ -1,5 +1,19 @@
 # Codex Overnight Finalization State
 
+## Active goal — 2026-11-29 (Asia/Shanghai)
+
+- User now authorizes completing the fixes on Production after Preview and regression gates, using GitHub → Cloudflare Workers Builds only.
+- Working tree: `trip-itinerary-design-20261129`, branch `design/compact-itinerary-20261129`, PR #54. Preserve the unrelated conflicted original checkout.
+- Compact itinerary Preview `99832663-7ac1-4e64-b511-143940601420`: unit/render 159 PASS, browser PASS, CodeQL PASS. Planning Lighthouse LCP remains above 2500ms and must be resolved before release.
+- Audited all ten Northwest trip days, all members: 27 itinerary items, four Bookings, 19 referenced mapped Places. Full pre-change receipt: `/Users/bossxie/Desktop/codex/旅行/西北行程审计-20261129/修改前完整记录.json`.
+- Removed three proven duplicate, untimed, note-free Xining station itinerary items via member UI. Kept the actual Z230 arrival and all canonical Places, bookings and expenses.
+- User explicitly confirmed May 24 charter from Qiu Guo Hotel Zhangye to Dunhuang Gusaïting homestay. Currently only copied into original note; structured endpoints still need correction.
+- Existing actual expenses: 61; no exact duplicate rows or unbalanced shared allocations found. Do not create a second charge when normalizing transport/lodging records.
+- Remaining findings: charter and return train are ordinary activities, missing transport endpoint records; three known stays appear only in itinerary rather than accommodation summary; completed outbound trains remain tentative; Dachaïdan hotel and return arrival day unknown.
+- Next: enable genuine ground transport in existing Booking flow, retain unknown arrival dates, fix misleading location labels, defer itinerary editor startup work, run all gates, Preview QA as nini, normalize the confirmed records, publish via existing Production CI and verify traffic/runtime. Never migrate, change Secrets, D1/R2 identity or custom domains.
+
+---
+
 Last updated: 2026-09-17 (Asia/Shanghai)
 
 ## Current phase

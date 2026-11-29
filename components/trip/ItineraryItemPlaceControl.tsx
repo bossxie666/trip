@@ -41,9 +41,9 @@ export function ItineraryItemPlaceControl({ slug, itemId, cities, currentPlace, 
     } catch (caught) { setError(caught instanceof Error ? caught.message : "行程地点绑定失败，请重试。"); }
     finally { submitting.current = false; setSaving(false); }
   }
-  const label = currentPlace ? "修改地点" : "完善地点";
+  const label = currentPlace ? "修改地点" : "关联位置";
   return <>
-    <button type="button" className="inline-edit-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={() => { requestTripModalOpen(modalOwner); setCityId(defaultCityId || currentPlace?.cityId || cities[0]?.id || ""); setKeywords(currentPlace?.name || ""); setResults([]); setLoading(false); setError(""); setOpen(true); }}>{label}</button>
+    <button type="button" className="inline-edit-trigger itinerary-place-link" aria-haspopup="dialog" aria-expanded={open} onClick={() => { requestTripModalOpen(modalOwner); setCityId(defaultCityId || currentPlace?.cityId || cities[0]?.id || ""); setKeywords(currentPlace?.name || ""); setResults([]); setLoading(false); setError(""); setOpen(true); }}>{label}</button>
     <EditorDialog open={open} title={label} onClose={close} busy={saving}>
       <label>城市<select value={cityId} onChange={event => { setCityId(event.target.value); setResults([]); setLoading(false); }}>{cities.map(city => <option value={city.id} key={city.id}>{city.name}</option>)}</select></label>
       <label>搜索地点<input value={keywords} onChange={event => { setKeywords(event.target.value); setResults([]); setLoading(false); }} placeholder="输入地点名称" /></label>

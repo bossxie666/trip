@@ -123,6 +123,24 @@ test("E0B data foundation", async (t) => {
     await assert.rejects(() => bookingRepo.deleteBooking(bookingId, { hard: true }), /BOOKING_HARD_DELETE_PROTECTED/);
   });
 
+  await t.test("rejects invalid booking type and status before inserting records", async () => {
+    const input = { tripId: "trip-e0b-a", type: "train" as const, status: "tentative" as const, title: "无效预订", temporalKind: "instant" as const, startDateLocal: "2027-01-01" };
+    await assert.rejects(() => bookingRepo.createBooking({ ...input, type: "invalid" as never }, "member-nini"), /INVALID_BOOKING_TYPE/);
+    await assert.rejects(() => bookingRepo.createBooking({ ...input, status: "invalid" as never }, "member-nini"), /INVALID_BOOKING_STATUS/);
+    assert.equal((DB.database.prepare("SELECT count(*) count FROM bookings WHERE title = ?").get(input.title) as { count: number }).count, 0);
+  });
+
+  await t.test("reclassifies an existing itinerary without duplicating it or losing notes", async () => {
+    const item = await itineraryRepo.createItineraryItem({ tripId: "trip-e0b-a", dayId: "e0b-a-day-1", itemType: "activity", title: "返程资料", note: "保留原始依据" }, "member-nini");
+    const updated = await itineraryRepo.updateItineraryItem("trip-e0b-a", item.id, { itemType: "transit" }, "member-nini");
+    assert.equal(updated.id, item.id);
+    assert.equal(updated.itemType, "transit");
+    assert.equal(updated.note, item.note);
+    await assert.rejects(() => itineraryRepo.updateItineraryItem("trip-e0b-a", item.id, { itemType: "invalid" as never }, "member-nini"), /INVALID_ITINERARY_TYPE/);
+    assert.equal((DB.database.prepare("SELECT count(*) count FROM itinerary_items WHERE id = ?").get(item.id) as { count: number }).count, 1);
+    await itineraryRepo.deleteItineraryItem("trip-e0b-a", item.id);
+  });
+
   await t.test("performs stable equal split and validated custom split", async () => {
     const equal = await bookingRepo.createBookingCostLine({ bookingId, title: "均摊", amountMinor: 10000, currency: "CNY", allocationMode: "equal", sortOrder: 1 });
     const first = await bookingRepo.replaceCostAllocations(equal.id, ["member-wang-jingwen", "member-nini", "member-zhu-jingqi"]);
@@ -379,6 +397,26 @@ test("E0B data foundation", async (t) => {
     assert.deepEqual(hotelDoesNotRoute.localEdges.map((edge) => [edge.from.id, edge.to.id]), [["hotel-route-a", "hotel-route-b"]]);
   });
 
+  await t.test("keeps unknown arrival dates unknown and routes confirmed hotel-to-hotel transport", () => {
+    const days = [{ id: "depart", date: "2027-01-01" }, { id: "arrive", date: "2027-01-02" }];
+    const origin = { id: "hotel-a", name: "出发酒店", cityId: "city-a" };
+    const destination = { id: "hotel-b", name: "到达酒店", cityId: "city-b" };
+    const booking = { id: "charter", title: "包车", type: "other", originPlaceId: origin.id, destinationPlaceId: destination.id, originPlace: origin, destinationPlace: destination, startDateLocal: days[0].date, endDateLocal: null };
+    const unknown = timelineAssembler.assembleTimeline({ days, items: [], bookings: [booking] });
+    assert.deepEqual(unknown.depart.nodes.map(node => node.endpoint), ["origin"]);
+    assert.equal(unknown.arrive.nodes.length, 0);
+    const confirmed = timelineAssembler.assembleTimeline({ days, items: [], bookings: [{ ...booking, endDateLocal: days[0].date }] });
+    assert.deepEqual(confirmed.depart.nodes.map(node => node.place?.id), [origin.id, destination.id]);
+    assert.equal(confirmed.depart.longDistanceEdges.length, 1);
+    const withActivities = timelineAssembler.assembleTimeline({ days, items: [
+      { id: "checkout", title: "出发酒店退房", dayId: "depart", sortOrder: 1 },
+      { id: "activity", title: "到达后游览", dayId: "depart", sortOrder: 2 },
+    ], bookings: [{ ...booking, endDateLocal: days[0].date }] });
+    assert.deepEqual(withActivities.depart.nodes.map(node => node.id), ["checkout", "charter:origin", "charter:destination", "activity"]);
+    const overnight = timelineAssembler.assembleTimeline({ days, items: [], bookings: [{ ...booking, type: "train", endDateLocal: days[1].date }] });
+    assert.deepEqual(overnight.arrive.nodes.map(node => node.endpoint), ["destination"]);
+  });
+
   await t.test("clears stale incomplete Day presence when state becomes present", async () => {
     DB.database.prepare("UPDATE day_member_presence SET state = 'partial', starts_at = ?, ends_at = NULL WHERE day_id = 'e0b-a-day-1' AND member_id = 'member-wang-jingwen'").run("2027-01-01T04:00:00.000Z");
     await assert.rejects(() => presenceRepo.replaceDayPresence({ tripId: "trip-e0b-a", dayId: "e0b-a-day-1", members: [
@@ -416,6 +454,12 @@ test("E0B data foundation", async (t) => {
     assert.equal(dayLabel.resolveDayLabel({ id: "label-day", dayNumber: 1, date: "2027-01-01", title: "上海→杭州" }, [], cities), "Day 1");
     assert.equal(dayLabel.resolveDayLabel({ id: "label-day", dayNumber: 1, date: "2027-01-01", title: "错误旧标题" }, [{ type: "flight", startDateLocal: "2027-01-01", endDateLocal: "2027-01-01", originPlace: { cityId: "city-shadow-shanghai" }, destinationPlace: { cityId: "city-shadow-hangzhou" } }], cities), "上海→杭州");
     assert.equal(dayLabel.resolveDayLabel({ id: "label-day", dayNumber: 1, date: "2027-01-01", title: "错误旧标题" }, [{ type: "flight", startDateLocal: "2027-01-01", endDateLocal: "2027-01-01", originLabel: "深圳", destinationLabel: "上海" }], cities), "深圳→上海");
+    assert.equal(dayLabel.resolveDayLabel({ id: "label-day", dayNumber: 5, date: "2024-05-24" }, [{
+      type: "other", startDateLocal: "2024-05-24", endDateLocal: "2024-05-24",
+      originPlace: { cityId: "zhangye", district: "甘州区" },
+      destinationPlace: { cityId: "jiuquan", district: "敦煌市" },
+    }], [{ id: "zhangye", name: "张掖" }, { id: "jiuquan", name: "酒泉" }]), "张掖→敦煌");
+
     assert.equal(dayLabel.resolveDayLabel({ id: "label-day", dayNumber: 1, date: "2027-01-01", title: "错误旧标题" }, [
       { type: "flight", startDateLocal: "2027-01-01", originLabel: "深圳", destinationLabel: "上海" },
       { type: "train", startDateLocal: "2027-01-01", originLabel: "广州", destinationLabel: "上海" },
