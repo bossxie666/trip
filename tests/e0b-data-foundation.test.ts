@@ -130,6 +130,17 @@ test("E0B data foundation", async (t) => {
     assert.equal((DB.database.prepare("SELECT count(*) count FROM bookings WHERE title = ?").get(input.title) as { count: number }).count, 0);
   });
 
+  await t.test("reclassifies an existing itinerary without duplicating it or losing notes", async () => {
+    const item = await itineraryRepo.createItineraryItem({ tripId: "trip-e0b-a", dayId: "e0b-a-day-1", itemType: "activity", title: "返程资料", note: "保留原始依据" }, "member-nini");
+    const updated = await itineraryRepo.updateItineraryItem("trip-e0b-a", item.id, { itemType: "transit" }, "member-nini");
+    assert.equal(updated.id, item.id);
+    assert.equal(updated.itemType, "transit");
+    assert.equal(updated.note, item.note);
+    await assert.rejects(() => itineraryRepo.updateItineraryItem("trip-e0b-a", item.id, { itemType: "invalid" as never }, "member-nini"), /INVALID_ITINERARY_TYPE/);
+    assert.equal((DB.database.prepare("SELECT count(*) count FROM itinerary_items WHERE id = ?").get(item.id) as { count: number }).count, 1);
+    await itineraryRepo.deleteItineraryItem("trip-e0b-a", item.id);
+  });
+
   await t.test("performs stable equal split and validated custom split", async () => {
     const equal = await bookingRepo.createBookingCostLine({ bookingId, title: "均摊", amountMinor: 10000, currency: "CNY", allocationMode: "equal", sortOrder: 1 });
     const first = await bookingRepo.replaceCostAllocations(equal.id, ["member-wang-jingwen", "member-nini", "member-zhu-jingqi"]);

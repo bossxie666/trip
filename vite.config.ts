@@ -59,7 +59,7 @@ export default defineConfig(async () => {
           return { build: { rolldownOptions: { output: { codeSplitting: { groups: [
             // Consolidate tiny shared modules without merging route-owned editors.
             { name: "navigation-runtime", test: /[\\/]vinext[\\/]dist[\\/](?:shims|client|utils)[\\/]/, priority: 20 },
-            { name: "workspace-controls", test: /[\\/]components[\\/]trip[\\/](?:WorkspaceNavLink|useWorkspaceNavigation|WorkspaceOverlay|EditorDialog|editor-request|modal-events|DayNavigation|AccommodationListControl|TransportIcon)\.tsx?$/, priority: 20, entriesAware: true, entriesAwareMergeThreshold: 12000 },
+            { name: "workspace-controls", test: /[\\/]components[\\/]trip[\\/](?:WorkspaceNavLink|useWorkspaceNavigation|WorkspaceOverlay|EditorDialog|DeferredEditor|editor-request|modal-events|DayNavigation|AccommodationListControl|TransportIcon|useClientReady|ItineraryActionIcon)\.tsx?$/, priority: 20 },
             { name: "site-controls", test: /[\\/]components[\\/]site[\\/]/, priority: 20 },
             { name: "icons", test: /[\\/]lucide-react[\\/]/, priority: 20 },
           ] } } } } };
