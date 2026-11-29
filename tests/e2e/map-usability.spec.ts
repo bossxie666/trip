@@ -24,7 +24,12 @@ test("arbitrary trip cities filter map search and repeated places do not request
     await expect(page.getByRole("heading", { name: "重复集合点", exact: true })).toHaveCount(2);
     await expect(page.getByText("同一地点，无需交通", { exact: true })).toBeVisible();
     await page.goto(`/trips/${trip.slug}/plan?view=map&member=all`);
+    const dateFilter = page.getByRole("combobox", { name: "选择地图日期", exact: true });
+    await expect(dateFilter).toHaveValue("all");
+    await expect(page.locator(".trip-map-key strong")).toHaveText("1 个地点");
+    await dateFilter.selectOption(trip.days[0].id);
     await expect(page.getByText("同一地点，无需交通", { exact: true })).toBeVisible();
+    await expect(page.locator(".trip-map-key strong")).toHaveText("1 个地点");
     expect(routeRequests).toBe(0);
     await page.getByRole("combobox", { name: "选择地图视图", exact: true }).selectOption("library");
     const regions = page.locator(".map-filter-row").filter({ has: page.getByText("地域", { exact: true }) });

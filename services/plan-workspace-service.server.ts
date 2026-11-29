@@ -12,7 +12,7 @@ import { getPersonalBudgetWorkspace } from "@/services/budget-service.server";
 import { assembleTimeline, type TimelineNode } from "@/services/timeline-assembler";
 import type { TripRequestContext } from "@/services/request-data-context.server";
 
-export type PlanWorkspaceView = "planning" | "map" | "budget";
+export type PlanWorkspaceView = "planning" | "map" | "budget" | "overview";
 export async function getPlanWorkspace(slug: string, memberId?: string, loaderOptions: { view?: PlanWorkspaceView; activeDayId?: string; requestContext?: TripRequestContext } = {}) {
   if (loaderOptions.requestContext && !loaderOptions.requestContext.permissions.canRead) return null;
   const trip = loaderOptions.requestContext?.trip?.slug === slug ? loaderOptions.requestContext.trip : await findTripBySlug(slug);
@@ -22,7 +22,7 @@ export async function getPlanWorkspace(slug: string, memberId?: string, loaderOp
   const view = loaderOptions.view || "planning";
   const needsRecommendations = view === "map";
   const needsPresence = true;
-  const needsSavedPlaces = view !== "budget";
+  const needsSavedPlaces = view === "planning" || view === "map";
   // Planning renders the saved decision between adjacent concrete nodes;
   // Map and Costs consume the same row for route execution and estimates.
   const needsRoutes = true;
@@ -44,7 +44,7 @@ export async function getPlanWorkspace(slug: string, memberId?: string, loaderOp
   const origin = alias(placeRecords, "booking_origin");
   const destination = alias(placeRecords, "booking_destination");
   // The workspace header only totals lodging. Budget reads its own cost data.
-  const accommodationCosts = view === "map" ? Promise.resolve([]) :
+  const accommodationCosts = view === "map" || view === "overview" ? Promise.resolve([]) :
     db.select({ line: bookingCostLineRecords }).from(bookingCostLineRecords)
       .innerJoin(bookingRecords, eq(bookingRecords.id, bookingCostLineRecords.bookingId))
       .where(and(activeBookings, eq(bookingRecords.type, "hotel")))

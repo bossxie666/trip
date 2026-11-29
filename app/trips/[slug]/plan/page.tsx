@@ -30,6 +30,7 @@ export default async function TripPlanPage({ params, searchParams }: { params: P
   if (!workspace) notFound();
   const areaFilter = normalizeMapArea(query.area, workspace.trip.cities);
   const activeDayId = workspace.days.some((day) => day.id === query.day) ? query.day! : workspace.days[0]?.id || "";
+  const overviewDayId = workspace.days.some(day => day.id === query.day) ? query.day! : null;
   const mapMode = modes.has(query.mode || "") ? query.mode as "day" | "library" : "day";
   // A signed-in member gets their own view by default.  The explicit `all`
   // query value is retained so the “全体” chip remains a real, selectable
@@ -45,9 +46,9 @@ export default async function TripPlanPage({ params, searchParams }: { params: P
   const mapTrips = view === "map" ? await listTrips("all", actor.id) : [];
   const mapQuery = new URLSearchParams(Object.entries(query).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
   mapQuery.set("view", "map");
-  mapQuery.set("day", activeDayId);
+  mapQuery.set("day", view === "map" ? overviewDayId ?? "all" : "all");
   mapQuery.set("mode", mapMode);
   mapQuery.set("member", memberFilter);
   const mapHref = "/trips/" + encodeURIComponent(slug) + "/plan?" + mapQuery.toString();
-  return <><SiteHeader active={view === "map" ? "map" : "trips"} mapHref={mapHref} currentMember={{ id: actor!.id, displayName: actor!.displayName, avatar: actor!.avatar, role: actor!.role }} /><TripPlanWorkspace mapTrips={mapTrips.map(trip => ({ slug: trip.slug, title: trip.title }))} workspace={workspace} activeDayId={activeDayId} view={view} mapMode={mapMode} query={(query.q || "").trim()} areaFilter={areaFilter} categoryFilter={categoryFilter} memberFilter={memberFilter} costMode={costMode} /></>;
+  return <><SiteHeader active={view === "map" ? "map" : "trips"} mapHref={mapHref} currentMember={{ id: actor!.id, displayName: actor!.displayName, avatar: actor!.avatar, role: actor!.role }} /><TripPlanWorkspace mapTrips={mapTrips.map(trip => ({ slug: trip.slug, title: trip.title }))} workspace={workspace} activeDayId={activeDayId} overviewDayId={overviewDayId} view={view} mapMode={mapMode} query={(query.q || "").trim()} areaFilter={areaFilter} categoryFilter={categoryFilter} memberFilter={memberFilter} costMode={costMode} /></>;
 }

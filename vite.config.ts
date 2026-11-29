@@ -60,6 +60,7 @@ export default defineConfig(async () => {
             // Consolidate tiny shared modules without merging route-owned editors.
             { name: "navigation-runtime", test: /[\\/]vinext[\\/]dist[\\/](?:shims|client|utils)[\\/]/, priority: 20 },
             { name: "workspace-controls", test: /[\\/]components[\\/]trip[\\/](?:WorkspaceNavLink|useWorkspaceNavigation|WorkspaceOverlay|EditorDialog|DeferredEditor|editor-request|modal-events|DayNavigation|AccommodationListControl|TransportIcon|useClientReady|ItineraryActionIcon)\.tsx?$/, priority: 20 },
+            { name: "planning-controls", test: /[\\/]components[\\/]trip[\\/](?:RecentPlanningDays|BookingCreateControl|BookingPlaceControl|BookingEditControl|PlaceDiscoveryControl|KnowledgeTripPicker|DayPresenceControl|PlanAddControl|KnowledgeReferenceControl|ItineraryItemControl|ItineraryItemPlaceControl|ItineraryOrderControls|PlanningDesktopMap)\.tsx$/, priority: 20 },
             { name: "site-controls", test: /[\\/]components[\\/]site[\\/]/, priority: 20 },
             { name: "icons", test: /[\\/]lucide-react[\\/]/, priority: 20 },
           ] } } } } };

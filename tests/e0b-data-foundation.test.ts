@@ -449,6 +449,43 @@ test("E0B data foundation", async (t) => {
     }
   });
 
+  await t.test("keeps every day in a single map and connects verified travel modes", async () => {
+    const { buildTripMapOverview } = await import("../services/trip-map-overview.ts");
+    const west = { id: "west", name: "西站", longitude: 105, latitude: 35 };
+    const east = { id: "east", name: "东站", longitude: 112, latitude: 31 };
+    const inn = { id: "inn", name: "住宿", longitude: 112.01, latitude: 31.01 };
+    const park = { id: "park", name: "公园", longitude: 112.02, latitude: 31.02 };
+    const assembly = timelineAssembler.assembleTimeline({
+      days: [{ id: "depart", date: "2024-05-20" }, { id: "arrive", date: "2024-05-21" }],
+      bookings: [
+        { id: "train", type: "train", title: "Z230", originPlace: west, destinationPlace: east, startDateLocal: "2024-05-20", endDateLocal: "2024-05-21" },
+        { id: "unknown-date", type: "train", title: "抵达日待补", originPlace: east, destinationPlace: park, startDateLocal: "2024-05-21" },
+      ],
+      items: [
+        { id: "walk", dayId: "arrive", title: inn.name, sortOrder: 1, place: inn, startTimeLocal: "20:00" },
+        { id: "stop", dayId: "arrive", title: park.name, sortOrder: 2, place: park, startTimeLocal: "21:00" },
+        { id: "later", dayId: "depart", title: inn.name, sortOrder: 1, place: inn },
+      ],
+    });
+    const from = assembly.arrive.nodes.find(node => node.bookingId === "train")!;
+    const to = assembly.arrive.nodes.find(node => node.itemId === "walk")!;
+    const overview = buildTripMapOverview({
+      nodesByDay: { depart: assembly.depart.nodes, arrive: assembly.arrive.nodes },
+      edgesByDay: {
+        depart: assembly.depart.edges,
+        arrive: [...assembly.arrive.edges, { id: "walk-test", kind: "local", dayId: "arrive", from, to, crossCity: false }],
+      },
+      preferences: [{ dayId: "arrive", fromId: from.id, toId: to.id, memberId: "nini", preferredMode: "walking" }],
+      memberFilter: "nini", preferenceMemberId: "nini", focusDayId: "arrive",
+    });
+    assert.deepEqual(overview.markers.map(marker => marker.place.id).sort(), ["east", "inn", "park", "west"]);
+    assert.equal(overview.markers.find(marker => marker.place.id === "inn")?.highlighted, true);
+    assert.equal(overview.markers.find(marker => marker.place.id === "west")?.highlighted, false);
+    assert.equal(overview.lines.find(line => line.id === "train:long-distance")?.mode, "rail");
+    assert.equal(overview.lines.find(line => line.id === "walk-test")?.mode, "walking");
+    assert.equal(overview.lines.some(line => line.id === "unknown-date:long-distance"), false);
+  });
+
   await t.test("uses reliable endpoint cities for Day labels and safe Day fallback", () => {
     const cities = [{ id: "city-shadow-shanghai", name: "上海" }, { id: "city-shadow-hangzhou", name: "杭州" }];
     assert.equal(dayLabel.resolveDayLabel({ id: "label-day", dayNumber: 1, date: "2027-01-01", title: "上海→杭州" }, [], cities), "Day 1");

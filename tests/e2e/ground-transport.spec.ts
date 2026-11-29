@@ -41,7 +41,7 @@ test("ground transport saves two real endpoints without creating another charge"
     expect(booking.originPlaceId).toBe("place-the-bund");
     expect(booking.destinationPlaceId).toBe("place-shanghai-disney");
     expect(booking.totalAmountMinor).toBeNull();
-    await expect(page.getByText("包车 / 接送", { exact: true })).toBeVisible();
+    await expect(page.locator(".timeline-edge-booking").getByText("包车 / 接送", { exact: true })).toBeVisible();
     await page.reload();
     await expect(page.locator(".timeline-node-endpoint")).toHaveCount(2);
     const budget = await (await fixtureRequest(page, "GET", `${root}/budget/expenses`)).json();

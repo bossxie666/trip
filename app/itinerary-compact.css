@@ -190,3 +190,119 @@
   .compact-itinerary .item-order-mobile[data-placement="below"] .item-order-popover { top: calc(100% + 4px); bottom: auto; }
   .trip-journal-workspace .compact-itinerary .item-order-popover button { justify-content: flex-start; gap: 10px; width: 100%; height: 44px; padding: 0 10px; font-size: 12px; }
 }
+
+.trip-journal-workspace .plan-workspace-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 12px 0 16px;
+}
+
+.trip-journal-workspace .plan-workspace-toolbar .plan-view-tabs {
+  position: static;
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+
+.trip-journal-workspace .plan-workspace-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trip-journal-workspace .plan-workspace-tools button {
+  min-height: 40px;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+
+.trip-journal-workspace .plan-columns.knowledge-compact {
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
+  align-items: start;
+  gap: clamp(14px, 2vw, 28px);
+}
+
+.trip-journal-workspace .knowledge-compact .itinerary-panel,
+.trip-journal-workspace .knowledge-compact .planning-map-panel {
+  grid-column: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.trip-journal-workspace .knowledge-compact .itinerary-panel .panel-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+
+.trip-journal-workspace .knowledge-compact .itinerary-panel .panel-heading h2,
+.trip-journal-workspace .knowledge-compact .planning-map-panel > header h2 {
+  margin: 0;
+  font-size: clamp(20px, 2vw, 28px);
+  white-space: normal;
+}
+
+.trip-journal-workspace .knowledge-compact .plan-member-filter {
+  margin-block: 4px 8px;
+}
+
+.trip-journal-workspace .knowledge-compact .planning-map-panel > header {
+  min-height: 40px;
+  align-items: center;
+}
+
+.trip-map-key,
+.trip-map-picked {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--journal-ink, #173047);
+}
+
+.trip-map-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.trip-map-key i {
+  width: 16px;
+  border-top: 2px dashed;
+}
+
+.trip-map-key small {
+  font-size: inherit;
+  color: var(--muted);
+}
+
+@media (max-width: 680px) {
+  .trip-journal-workspace .plan-workspace-toolbar {
+    margin: 8px 0 12px;
+  }
+
+  .trip-journal-workspace .plan-workspace-toolbar .plan-view-tabs {
+    flex: 1 1 100%;
+  }
+
+  .trip-journal-workspace .plan-workspace-tools button {
+    min-height: 44px;
+  }
+
+  .trip-journal-workspace .knowledge-compact .itinerary-panel {
+    padding: 10px;
+  }
+
+  .trip-journal-workspace .knowledge-compact .planning-map-panel > header {
+    padding: 8px 10px;
+  }
+}
