@@ -115,21 +115,25 @@ export function TripPlanWorkspace({ workspace, activeDayId, view, mapMode, query
     const transportEndpoint = Boolean(entryBooking && node.nodeKind === "endpoint" && isTransportBooking(entryBooking));
     const originPlace = entryBookingRecord?.originPlace;
     const destinationPlace = entryBookingRecord?.destinationPlace;
+    const stateLabel = node.nodeKind === "anchor" ? "住宿订单" : node.endpoint === "origin" ? "出发点" : node.endpoint === "destination" ? "到达点" : node.source === "booking" ? bookingStatus(entryBooking?.status || "tentative", entryBooking?.type || "") : detail?.item.lockedAt ? "已锁定" : null;
+    const placeName = detail?.place?.name?.trim();
+    const placeDetail = placeName && placeName !== node.title.trim() ? placeName : detail?.place?.address;
     return <article key={`${node.source}-${node.id}`} className={`timeline-node timeline-node-${node.nodeKind} ${node.source === "booking" ? "booking-entry" : "item-entry"}`} data-timeline-node-id={node.id} data-timeline-node-kind={node.nodeKind} data-timeline-node-source={node.source}>
       <div className="timeline-index">{number ? String(number).padStart(2, "0") : <TransportIcon kind={node.nodeKind === "anchor" ? "hotel" : iconForBookingType(entryBooking?.type || "", entryBooking?.title || "")} />}</div>
+      <div className="timeline-time"><span>{displayTime}</span>{stateLabel && <small>{stateLabel}</small>}</div>
       <div className="timeline-node-content">
-        <div className="timeline-meta"><span>{displayTime}</span><span>{node.nodeKind === "anchor" ? "住宿订单" : node.endpoint === "origin" ? "出发点" : node.endpoint === "destination" ? "到达点" : node.source === "booking" ? bookingStatus(entryBooking?.status || "tentative", entryBooking?.type || "") : detail?.item.lockedAt ? "已锁定" : "可调整"}</span></div>
         <h3 className="timeline-title"><TransportIcon kind={detail ? iconForItemType(detail.item.itemType, detail.item.title, detail.item.note || "") : node.nodeKind === "anchor" ? "hotel" : iconForBookingType(entryBooking?.type || "calendar", entryBooking?.title || "")} size={15} />{node.title}</h3>
         {transportEndpoint && node.endpoint === "origin" && entryBookingId && <div className="timeline-node-action"><BookingPlaceControl slug={trip.slug} bookingId={entryBookingId} slot="origin" cities={cityOptions} currentPlace={originPlace || null} currentLabel={entryBooking?.originLabel} label={originPlace ? "修改起点" : "完善起点"} /><BookingEditControl slug={trip.slug} booking={entryBookingRecord!} members={memberOptions} existingPlaces={existingPlaceChoices} /></div>}
         {transportEndpoint && node.endpoint === "destination" && entryBookingId && <div className="timeline-node-action"><BookingPlaceControl slug={trip.slug} bookingId={entryBookingId} slot="destination" cities={cityOptions} currentPlace={destinationPlace || null} currentLabel={entryBooking?.destinationLabel} label={destinationPlace ? "修改终点" : "完善终点"} /></div>}
         {detail && <>
-          <p>{detail.item.placeId ? `地点：${detail.place?.name || "已绑定"}` : "地点待确认"}{detail.recommendationTitle ? ` · 来源：${detail.recommendationTitle}` : ""}{detail.item.timeMode === "opening_hours" ? ` · ${detail.item.openingHoursNote || "营业时间待确认"}` : ""}</p>
+          <div className="timeline-place-detail">{detail.item.placeId ? placeDetail && <span>{placeDetail}</span> : <><span className="timeline-place-pending">地点待确认</span><ItineraryItemPlaceControl slug={trip.slug} itemId={detail.item.id} cities={cityOptions} currentPlace={null} /></>}</div>
+          {(detail.recommendationTitle || detail.item.timeMode === "opening_hours") && <p className="timeline-source">{[detail.recommendationTitle ? `来源：${detail.recommendationTitle}` : null, detail.item.timeMode === "opening_hours" ? detail.item.openingHoursNote || "营业时间待确认" : null].filter(Boolean).join(" · ")}</p>}
           {detail.knowledge && <KnowledgeReferenceControl slug={trip.slug} itemId={detail.item.id} entry={detail.knowledge} />}
-          {detail.item.placeId ? null : <ItineraryItemPlaceControl slug={trip.slug} itemId={detail.item.id} cities={cityOptions} currentPlace={null} />}
-          <div className="timeline-node-controls"><ItineraryItemControl slug={trip.slug} item={detail.item} days={dayLabels} members={memberOptions} participantStates={detail.participantStates} participantOverrides={detail.participantOverrides} dayPresenceState={workspace.dayPresenceByDay?.[activeDay!.id] || {}} allowOpeningHours={detail.item.itemType !== "lodging" && !/酒店|住宿|入住/.test(detail.item.title)} /><ItineraryOrderControls slug={trip.slug} dayId={activeDay!.id} itemId={detail.item.id} itemIds={itemIds} locked={Boolean(detail.item.lockedAt)} /></div>
+          {detail.item.note && <details className="timeline-note"><summary>查看备注</summary><p>{detail.item.note}</p></details>}
         </>}
         {entryBooking && node.nodeKind === "anchor" && <p>{entryBooking.status === "confirmed" ? "已确认订单" : bookingStatus(entryBooking.status, entryBooking.type)}，成员与费用分别记录。{entryBooking.totalAmountMinor != null ? ` · ${money(entryBooking.totalAmountMinor)}` : ""}</p>}
       </div>
+      {detail && <div className="timeline-node-controls"><ItineraryItemControl slug={trip.slug} item={detail.item} days={dayLabels} members={memberOptions} participantStates={detail.participantStates} participantOverrides={detail.participantOverrides} dayPresenceState={workspace.dayPresenceByDay?.[activeDay!.id] || {}} allowOpeningHours={detail.item.itemType !== "lodging" && !/酒店|住宿|入住/.test(detail.item.title)} /><ItineraryOrderControls slug={trip.slug} dayId={activeDay!.id} itemId={detail.item.id} itemIds={itemIds} locked={Boolean(detail.item.lockedAt)} /></div>}
     </article>;
   };
 
@@ -146,7 +150,7 @@ export function TripPlanWorkspace({ workspace, activeDayId, view, mapMode, query
         <div className="day-plan-actions">{presenceControl}<PlanAddControl slug={trip.slug} days={dayLabels} defaultDayId={activeDayId} currentMemberId={workspace.currentMemberId} members={memberOptions} existingTransport={existingTransport} existingPlaces={existingPlaceChoices} /></div>
       </header>
       <div className="plan-member-filter" aria-label="成员视角"><span>成员视角</span><WorkspaceNavLink className={memberFilter === "all" ? "active" : ""} href={link("planning", activeDayId, mapMode, "all")}>全体</WorkspaceNavLink>{(trip.members || []).map((member) => <WorkspaceNavLink className={memberFilter === member.id ? "active" : ""} href={link("planning", activeDayId, mapMode, member.id)} key={member.id}>{member.displayName}</WorkspaceNavLink>)}</div>
-      <div className="plan-timeline">{timelineView}</div>
+      <div className="plan-timeline compact-itinerary">{timelineView}</div>
       {!visibleTimeline.length && <div className="plan-empty"><b>{memberFilter === "all" ? "尚未安排" : "该成员当天暂无已确认事项（尚未安排）"}</b><p>{memberFilter === "all" ? "这一天还没有正式行程事项，可以从左侧攻略素材中添加。" : "可以切换到全体视角查看当天完整安排。"}</p></div>}
     </>
   );

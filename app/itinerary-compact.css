@@ -1,0 +1,177 @@
+/* Only the Planning timeline: editors, Map, Costs and the Homepage keep their layout. */
+.trip-journal-workspace .compact-itinerary {
+  --timeline-rail: 32px;
+  --timeline-gap: 14px;
+  padding-top: 0;
+}
+.trip-journal-workspace .compact-itinerary::before {
+  left: 15px;
+  top: 28px;
+  bottom: 28px;
+  border-left: 1px dotted rgba(35, 135, 221, .45);
+}
+.trip-journal-workspace .compact-itinerary article.timeline-node {
+  display: grid;
+  grid-template-columns: var(--timeline-rail) 76px minmax(0, 1fr) 112px;
+  align-items: start;
+  column-gap: var(--timeline-gap);
+  row-gap: 0;
+  min-height: 96px;
+  padding: 20px 0;
+  border: 0;
+  background: transparent;
+}
+.compact-itinerary .timeline-sequence + .timeline-sequence > .timeline-node::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--timeline-rail) + var(--timeline-gap));
+  right: 0;
+  top: 0;
+  border-top: 1px solid var(--journal-rule);
+  pointer-events: none;
+}
+.trip-journal-workspace .compact-itinerary .timeline-index {
+  grid-column: 1;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  font-size: 11px;
+  background: var(--journal-blue);
+  box-shadow: 0 0 0 3px var(--paper, #fcf8ee);
+}
+.compact-itinerary .timeline-time {
+  grid-column: 2;
+  display: grid;
+  gap: 6px;
+  padding-top: 3px;
+  color: var(--journal-ink);
+  font-size: 12px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.compact-itinerary .timeline-time small { color: #697078; font-size: 10px; }
+.trip-journal-workspace .compact-itinerary .timeline-node-content {
+  grid-column: 3;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.trip-journal-workspace .compact-itinerary .timeline-title {
+  align-items: flex-start;
+  gap: 7px;
+  margin: 1px 0 5px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.compact-itinerary .timeline-title .trip-icon { margin-top: 5px; color: #75888b; }
+.compact-itinerary .timeline-place-detail {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  color: #656e70;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.compact-itinerary .timeline-place-detail:empty { display: none; }
+.compact-itinerary .timeline-place-pending::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 6px 2px 0;
+  border-radius: 50%;
+  background: #bf8d32;
+}
+.trip-journal-workspace .compact-itinerary .itinerary-place-link {
+  min-height: 28px;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #1765a3;
+  font-size: 12px;
+  line-height: 1.5;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.trip-journal-workspace .compact-itinerary .timeline-source { margin-top: 4px; font-size: 11px; line-height: 1.6; }
+.compact-itinerary .timeline-note { margin-top: 5px; color: #656e70; font-size: 11px; }
+.compact-itinerary .timeline-note > summary { width: fit-content; padding: 3px 0; cursor: pointer; }
+.compact-itinerary .timeline-note[open] > p { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 1.7; }
+.trip-journal-workspace .compact-itinerary .timeline-node-controls {
+  grid-column: 4;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: -2px 0 0;
+  padding: 0;
+  border: 0;
+}
+.trip-journal-workspace .compact-itinerary .itinerary-edit-icon,
+.trip-journal-workspace .compact-itinerary .item-order-controls button,
+.compact-itinerary .item-order-mobile > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  box-shadow: none;
+  color: #526775;
+  cursor: pointer;
+}
+.compact-itinerary .itinerary-edit-icon:hover,
+.compact-itinerary .item-order-controls button:hover:not(:disabled),
+.compact-itinerary .item-order-mobile > summary:hover { border-color: var(--journal-rule); background: #e9f1f3; color: #1765a3; }
+.compact-itinerary :is(button, summary):focus-visible { outline: 2px solid var(--journal-blue); outline-offset: 3px; }
+.compact-itinerary .item-order-controls button:disabled { color: #a4aaa9; opacity: .45; cursor: default; }
+.trip-journal-workspace .compact-itinerary .item-order-controls { position: relative; display: block; width: auto; margin: 0; }
+.compact-itinerary .item-order-desktop { display: flex; gap: 2px; }
+.compact-itinerary .item-order-mobile { display: none; }
+.compact-itinerary .item-order-error { position: absolute; top: 100%; right: 0; z-index: 3; width: 150px; color: #a23d30; font-size: 11px; }
+.trip-journal-workspace .compact-itinerary .timeline-edge { grid-template-columns: var(--timeline-rail) minmax(0, 1fr); gap: var(--timeline-gap); padding: 0 0 10px; }
+.trip-book-chapter-planning .itinerary-panel:has(.compact-itinerary) { overflow: visible; }
+
+@media (max-width: 680px) {
+  .trip-journal-workspace .compact-itinerary { --timeline-rail: 28px; --timeline-gap: 9px; }
+  .trip-journal-workspace .compact-itinerary::before { left: 13px; }
+  .trip-journal-workspace .compact-itinerary article.timeline-node {
+    grid-template-columns: var(--timeline-rail) minmax(0, 1fr) 88px;
+    min-height: 104px;
+    padding: 16px 0;
+    row-gap: 5px;
+  }
+  .trip-journal-workspace .compact-itinerary .timeline-index { grid-row: 1 / span 2; width: 27px; height: 27px; font-size: 10px; }
+  .compact-itinerary .timeline-time { grid-column: 2; grid-row: 1; display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 0; color: #697078; font-size: 11px; }
+  .trip-journal-workspace .compact-itinerary .timeline-node-content { grid-column: 2; grid-row: 2; }
+  .trip-journal-workspace .compact-itinerary .timeline-title { margin: 0 0 4px; font-size: 16px; line-height: 1.5; }
+  .compact-itinerary .timeline-title .trip-icon { display: none; }
+  .compact-itinerary .timeline-place-detail { gap: 2px 8px; font-size: 11px; }
+  .trip-journal-workspace .compact-itinerary .itinerary-place-link { min-height: 32px; font-size: 11px; }
+  .trip-journal-workspace .compact-itinerary .timeline-node-controls { grid-column: 3; grid-row: 1 / span 2; align-self: start; gap: 0; margin: -6px 0 0; }
+  .trip-journal-workspace .compact-itinerary .itinerary-edit-icon,
+  .compact-itinerary .item-order-mobile > summary { width: 44px; height: 44px; min-height: 44px; }
+  .compact-itinerary .item-order-desktop { display: none; }
+  .compact-itinerary .item-order-mobile { display: block; }
+  .compact-itinerary .item-order-mobile > summary { list-style: none; }
+  .compact-itinerary .item-order-mobile > summary::-webkit-details-marker { display: none; }
+  .compact-itinerary .item-order-mobile:not([open]) .item-order-popover { display: none; }
+  .compact-itinerary .item-order-popover { position: absolute; right: 0; bottom: calc(100% + 4px); z-index: 8; display: grid; width: 116px; padding: 5px; border: 1px solid var(--journal-rule); border-radius: 6px; background: #fffaf0; box-shadow: 0 6px 16px #16283d20; }
+  .trip-journal-workspace .compact-itinerary .item-order-popover button { justify-content: flex-start; gap: 10px; width: 100%; height: 44px; padding: 0 10px; font-size: 12px; }
+}

@@ -1232,7 +1232,10 @@ test("retires the old Shanghai Hangzhou detail behind the planning workspace", a
   assert.equal(plan.status, 200);
   const html = await plan.text();
   assert.match(html, /TRIP CONSOLE/); assert.match(html, /上海迪士尼/);
-  assert.match(html, /<button[^>]*aria-haspopup="dialog"[^>]*aria-expanded="false"[^>]*>编辑事项<\/button>/);
+  assert.match(html, /<button[^>]*aria-label="编辑事项"[^>]*aria-haspopup="dialog"[^>]*aria-expanded="false"[^>]*>/);
+  assert.match(html, /class="plan-timeline compact-itinerary"/);
+  assert.match(html, /class="timeline-time"/);
+  assert.doesNotMatch(html, />可调整</);
   assert.doesNotMatch(html, /<textarea[^>]*>[^<]*<\/textarea>/);
   assert.doesNotMatch(html, /Starter Project|react-loading-skeleton|简单方位图/);
 });
