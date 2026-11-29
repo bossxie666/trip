@@ -15,8 +15,10 @@ test("ground transport saves two real endpoints without creating another charge"
     await page.goto(`/trips/${trip.slug}/plan?view=planning&member=all`);
     await page.getByRole("button", { name: "＋ 添加行程", exact: true }).click();
     const editor = page.getByRole("dialog", { name: "添加行程", exact: true });
-    await editor.getByRole("tab", { name: "班次 / 票务交通" }).click();
-    await editor.getByLabel("交通方式", { exact: true }).selectOption("ground");
+    const transportTab = editor.getByRole("tab", { name: "班次 / 票务交通", exact: true });
+    await transportTab.click();
+    await expect(transportTab).toHaveAttribute("aria-selected", "true");
+    await editor.getByRole("combobox", { name: "交通方式", exact: true }).selectOption("ground");
     const from = editor.getByRole("group", { name: "出发地", exact: true });
     await from.getByRole("searchbox").click();
     await from.getByRole("radio", { name: "选择 外滩", exact: true }).click();
