@@ -123,6 +123,13 @@ test("E0B data foundation", async (t) => {
     await assert.rejects(() => bookingRepo.deleteBooking(bookingId, { hard: true }), /BOOKING_HARD_DELETE_PROTECTED/);
   });
 
+  await t.test("rejects invalid booking type and status before inserting records", async () => {
+    const input = { tripId: "trip-e0b-a", type: "train" as const, status: "tentative" as const, title: "无效预订", temporalKind: "instant" as const, startDateLocal: "2027-01-01" };
+    await assert.rejects(() => bookingRepo.createBooking({ ...input, type: "invalid" as never }, "member-nini"), /INVALID_BOOKING_TYPE/);
+    await assert.rejects(() => bookingRepo.createBooking({ ...input, status: "invalid" as never }, "member-nini"), /INVALID_BOOKING_STATUS/);
+    assert.equal((DB.database.prepare("SELECT count(*) count FROM bookings WHERE title = ?").get(input.title) as { count: number }).count, 0);
+  });
+
   await t.test("performs stable equal split and validated custom split", async () => {
     const equal = await bookingRepo.createBookingCostLine({ bookingId, title: "均摊", amountMinor: 10000, currency: "CNY", allocationMode: "equal", sortOrder: 1 });
     const first = await bookingRepo.replaceCostAllocations(equal.id, ["member-wang-jingwen", "member-nini", "member-zhu-jingqi"]);
@@ -377,6 +384,26 @@ test("E0B data foundation", async (t) => {
     });
     assert.equal(hotelDoesNotRoute.nodes.some((node) => node.bookingId === "hotel-booking"), false);
     assert.deepEqual(hotelDoesNotRoute.localEdges.map((edge) => [edge.from.id, edge.to.id]), [["hotel-route-a", "hotel-route-b"]]);
+  });
+
+  await t.test("keeps unknown arrival dates unknown and routes confirmed hotel-to-hotel transport", () => {
+    const days = [{ id: "depart", date: "2027-01-01" }, { id: "arrive", date: "2027-01-02" }];
+    const origin = { id: "hotel-a", name: "出发酒店", cityId: "city-a" };
+    const destination = { id: "hotel-b", name: "到达酒店", cityId: "city-b" };
+    const booking = { id: "charter", title: "包车", type: "other", originPlaceId: origin.id, destinationPlaceId: destination.id, originPlace: origin, destinationPlace: destination, startDateLocal: days[0].date, endDateLocal: null };
+    const unknown = timelineAssembler.assembleTimeline({ days, items: [], bookings: [booking] });
+    assert.deepEqual(unknown.depart.nodes.map(node => node.endpoint), ["origin"]);
+    assert.equal(unknown.arrive.nodes.length, 0);
+    const confirmed = timelineAssembler.assembleTimeline({ days, items: [], bookings: [{ ...booking, endDateLocal: days[0].date }] });
+    assert.deepEqual(confirmed.depart.nodes.map(node => node.place?.id), [origin.id, destination.id]);
+    assert.equal(confirmed.depart.longDistanceEdges.length, 1);
+    const withActivities = timelineAssembler.assembleTimeline({ days, items: [
+      { id: "checkout", title: "出发酒店退房", dayId: "depart", sortOrder: 1 },
+      { id: "activity", title: "到达后游览", dayId: "depart", sortOrder: 2 },
+    ], bookings: [{ ...booking, endDateLocal: days[0].date }] });
+    assert.deepEqual(withActivities.depart.nodes.map(node => node.id), ["checkout", "charter:origin", "charter:destination", "activity"]);
+    const overnight = timelineAssembler.assembleTimeline({ days, items: [], bookings: [{ ...booking, type: "train", endDateLocal: days[1].date }] });
+    assert.deepEqual(overnight.arrive.nodes.map(node => node.endpoint), ["destination"]);
   });
 
   await t.test("clears stale incomplete Day presence when state becomes present", async () => {

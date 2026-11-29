@@ -40,6 +40,8 @@ function validateBookingTime(input: CreateBookingInput) {
 }
 
 export async function createBooking(input: CreateBookingInput, actorMemberId: string) {
+  if (!["flight", "hotel", "train", "ticket", "other"].includes(input.type)) throw new Error("INVALID_BOOKING_TYPE");
+  if (!["tentative", "confirmed", "cancelled"].includes(input.status)) throw new Error("INVALID_BOOKING_STATUS");
   if (!input.title.trim()) throw new Error("BOOKING_TITLE_REQUIRED");
   validateBookingTime(input);
   if (input.totalAmountMinor != null) assertMinorAmount(input.totalAmountMinor, "total_amount");
