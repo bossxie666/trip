@@ -1324,7 +1324,8 @@ test("renders a long-distance Booking as an edge between endpoint nodes", async 
   assert.match(html, /data-timeline-edge-kind="long-distance"[\s\S]*?飞机[\s\S]*?深圳宝安国际机场 → 上海浦东国际机场/);
   assert.equal((html.match(/data-timeline-edge-kind="local"/g) || []).length, 1);
   assert.match(html, /data-timeline-edge-kind="local"[\s\S]*?data-timeline-edge-state="pending"[\s\S]*?＋\s*选择交通方式/);
-  assert.equal(nodes.filter((block) => block.includes("上海迪士尼") && block.includes('data-timeline-node-kind="item"')).length, 1);
+  assert.equal(nodes.filter((block) => block.includes("测试外滩") && block.includes('data-timeline-node-kind="item"')).length, 1);
+  assert.equal(nodeTitles.some(title => title.includes("上海迪士尼")), false);
   assert.ok(html.indexOf('data-timeline-node-id="') < html.indexOf('data-timeline-edge-kind="long-distance"'));
   assert.equal((await render(`/api/trips/${trip.slug}`, { method: "DELETE" })).status, 200);
 });

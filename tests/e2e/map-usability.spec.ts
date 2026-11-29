@@ -44,6 +44,30 @@ test("arbitrary trip cities filter map search and repeated places do not request
     await regions.getByRole("button", { name: "全部", exact: true }).click();
     await expect.poll(() => searches.at(-1)?.searchParams.get("cityId")).toBe(null);
     expect(routeRequests).toBe(0);
+
+    const pending = await fixtureRequest(page, "POST", `${root}/plan/items`, {
+      dayId: trip.days[0].id, itemType: "place", title: "尚未关联的叫法",
+    });
+    expect(pending.status()).toBe(201);
+    await page.route("**/api/amap/places/search?**", route => {
+      const query = new URL(route.request().url()).searchParams;
+      expect(query.get("cityId")).toBe("");
+      return route.fulfill({ json: { pois: [{
+        id: "fixture-poi", name: "重复集合点", address: "地点地址", district: "西宁",
+      }] } });
+    });
+    await page.route(`**${root}/plan/places`, route => {
+      expect(route.request().postDataJSON()).toEqual({ providerPlaceId: "fixture-poi" });
+      return route.fulfill({ status: 201, json: { place } });
+    });
+    await page.goto(`/trips/${trip.slug}/plan?view=planning&member=all`);
+    await page.getByRole("button", { name: "关联位置", exact: true }).click();
+    const bindDialog = page.getByRole("dialog", { name: "关联位置", exact: true });
+    await expect(bindDialog.getByRole("combobox", { name: "搜索范围", exact: true })).toHaveValue("");
+    await bindDialog.getByRole("textbox", { name: "搜索地点", exact: true }).fill("重复集合点");
+    await bindDialog.getByRole("button", { name: "绑定", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "重复集合点", exact: true })).toHaveCount(3);
+    await expect(page.getByRole("heading", { name: "尚未关联的叫法", exact: true })).toHaveCount(0);
   } finally { await fixtureRequest(page, "DELETE", root); }
 });
 
