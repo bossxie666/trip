@@ -36,7 +36,7 @@ test("keeps the bookshelf visible and shows progress while a trip opens", async 
 
 test("loads the planning map when its canvas scrolls into view", async ({ page }, testInfo) => {
   const mobile = testInfo.project.name === "mobile";
-  await page.setViewportSize({ width: mobile ? 390 : 1280, height: 570 });
+  await page.setViewportSize({ width: mobile ? 390 : 1280, height: 390 });
   let mapRequested = false;
   page.on("request", request => {
     if (/\/PlanMap-[^/]+\.js$/.test(new URL(request.url()).pathname)) mapRequested = true;
@@ -48,7 +48,7 @@ test("loads the planning map when its canvas scrolls into view", async ({ page }
   expect(mapRequested).toBe(false);
   if (mobile) {
     await expect(placeholder).toBeHidden();
-    await page.getByRole("link", { name: "打开完整地图 →" }).click();
+    await page.getByRole("link", { name: "放大查看 →" }).click();
     await expect(page).toHaveURL(/view=map/);
   } else {
     await placeholder.scrollIntoViewIfNeeded();

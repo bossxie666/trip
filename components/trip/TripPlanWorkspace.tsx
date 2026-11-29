@@ -53,7 +53,7 @@ function bookingTime(booking: Workspace["bookings"][number]["booking"]) {
   return `${shortDate(booking.startDateLocal)}–${shortDate(booking.endDateLocal)}`;
 }
 
-export function TripPlanWorkspace({ workspace, activeDayId, view, mapMode, query, areaFilter, categoryFilter, memberFilter = "all", costMode = "expected", mapTrips = [] }: { mapTrips?: { slug: string; title: string }[]; workspace: Workspace; activeDayId: string; view: View; mapMode: MapMode; query: string; areaFilter: AreaFilter; categoryFilter: CategoryFilter; memberFilter?: string; costMode?: "expected" | "actual" }) {
+export function TripPlanWorkspace({ workspace, activeDayId, overviewDayId = null, view, mapMode, query, areaFilter, categoryFilter, memberFilter = "all", costMode = "expected", mapTrips = [] }: { mapTrips?: { slug: string; title: string }[]; workspace: Workspace; activeDayId: string; overviewDayId?: string | null; view: View; mapMode: MapMode; query: string; areaFilter: AreaFilter; categoryFilter: CategoryFilter; memberFilter?: string; costMode?: "expected" | "actual" }) {
   const { trip, days, bookings } = workspace;
   const memberOptions = (trip.members || []).map((member) => ({ id: member.id, displayName: member.displayName }));
   const cityOptions = trip.cities.map((city) => ({ id: city.id, name: city.name }));
@@ -146,7 +146,7 @@ export function TripPlanWorkspace({ workspace, activeDayId, view, mapMode, query
   const itinerary = (
     <>
       <header className="panel-heading">
-        <div><span>DAY PLAN</span><h2>{activeDay ? `${shortDate(activeDay.date)} · ${dayArea(activeDay, bookings, trip.cities)}` : "当天行程"}</h2></div>
+        <div><h2>{activeDay ? `${shortDate(activeDay.date)} · ${dayArea(activeDay, bookings, trip.cities)}` : "当天行程"}</h2></div>
         <div className="day-plan-actions">{presenceControl}<PlanAddControl slug={trip.slug} days={dayLabels} defaultDayId={activeDayId} currentMemberId={workspace.currentMemberId} members={memberOptions} existingTransport={existingTransport} existingPlaces={existingPlaceChoices} /></div>
       </header>
       <div className="plan-member-filter" aria-label="成员视角"><span>成员视角</span><WorkspaceNavLink className={memberFilter === "all" ? "active" : ""} href={link("planning", activeDayId, mapMode, "all")}>全体</WorkspaceNavLink>{(trip.members || []).map((member) => <WorkspaceNavLink className={memberFilter === member.id ? "active" : ""} href={link("planning", activeDayId, mapMode, member.id)} key={member.id}>{member.displayName}</WorkspaceNavLink>)}</div>
@@ -155,22 +155,25 @@ export function TripPlanWorkspace({ workspace, activeDayId, view, mapMode, query
     </>
   );
 
-  const mapTimelineNodesByDay = Object.fromEntries(Object.entries(workspace.timelineNodesByDay || {}).map(([dayId, nodes]) => [dayId, memberFilter === "all" ? nodes : filterTimelineForMember(nodes as TimelineNode[], memberFilter)]));
+  // Standalone maps can switch members locally, so send all trip-member
+  // visible itinerary data and apply the view filter inside PlanMap.
+  const mapDataFilter = view === "map" ? "all" : memberFilter;
+  const mapTimelineNodesByDay = Object.fromEntries(Object.entries(workspace.timelineNodesByDay || {}).map(([dayId, nodes]) => [dayId, mapDataFilter === "all" ? nodes : filterTimelineForMember(nodes as TimelineNode[], mapDataFilter)]));
   const mapTimelineEdgesByDay = Object.fromEntries(Object.entries(workspace.timelineEdgesByDay || {}).map(([dayId, edges]) => {
-    if (memberFilter === "all") return [dayId, edges];
+    if (mapDataFilter === "all") return [dayId, edges];
     const visibleNodeIds = new Set((mapTimelineNodesByDay[dayId] || []).map((node: TimelineNode) => node.id));
     return [dayId, (edges as TimelineEdge[]).filter((edge) => visibleNodeIds.has(edge.from.id) && visibleNodeIds.has(edge.to.id))];
   }));
-  const mapRouteStopsByDay = Object.fromEntries(Object.entries(workspace.routeStopsByDay || {}).map(([dayId, stops]) => [dayId, memberFilter === "all" ? stops : stops.filter((stop) => stop.memberStates?.[memberFilter] !== "absent")]));
-  const mapRouteSegmentsByDay = Object.fromEntries(Object.entries(workspace.routeSegmentsByDay || {}).map(([dayId, segments]) => [dayId, memberFilter === "all" ? segments : segments.filter((segment) => segment.from.memberStates?.[memberFilter] !== "absent" && segment.to.memberStates?.[memberFilter] !== "absent")]));
+  const mapRouteStopsByDay = Object.fromEntries(Object.entries(workspace.routeStopsByDay || {}).map(([dayId, stops]) => [dayId, mapDataFilter === "all" ? stops : stops.filter((stop) => stop.memberStates?.[mapDataFilter] !== "absent")]));
+  const mapRouteSegmentsByDay = Object.fromEntries(Object.entries(workspace.routeSegmentsByDay || {}).map(([dayId, segments]) => [dayId, mapDataFilter === "all" ? segments : segments.filter((segment) => segment.from.memberStates?.[mapDataFilter] !== "absent" && segment.to.memberStates?.[mapDataFilter] !== "absent")]));
   const mapWorkspace = {
     days: workspace.days.map((day) => {
-      const visibleItemIds = memberFilter === "all" ? null : new Set((mapTimelineNodesByDay[day.id] || []).map((node: TimelineNode) => node.itemId).filter(Boolean));
+      const visibleItemIds = mapDataFilter === "all" ? null : new Set((mapTimelineNodesByDay[day.id] || []).map((node: TimelineNode) => node.itemId).filter(Boolean));
       return { id: day.id, dayNumber: day.dayNumber, date: day.date, title: day.title, items: day.items.filter(({ item }) => !visibleItemIds || visibleItemIds.has(item.id)).map(({ item, place }) => ({ item: { id: item.id, title: item.title, dayId: item.dayId, sortOrder: item.sortOrder, lockedAt: item.lockedAt, placeId: item.placeId, itemType: item.itemType }, place })) };
     }),
     cities: trip.cities.map((city) => ({ id: city.id, name: city.name })),
     members: (trip.members || []).map((member) => ({ id: member.id, displayName: member.displayName })),
-    bookings: workspace.bookings.filter(({ memberStates }) => memberFilter === "all" || memberStates?.[memberFilter] !== "absent").map(({ booking, originPlace, destinationPlace, memberStates }) => ({ id: booking.id, title: booking.title, type: booking.type, placeId: booking.placeId, originPlace, destinationPlace, originLabel: booking.originLabel, destinationLabel: booking.destinationLabel, memberStates })),
+    bookings: workspace.bookings.filter(({ memberStates }) => mapDataFilter === "all" || memberStates?.[mapDataFilter] !== "absent").map(({ booking, originPlace, destinationPlace, memberStates }) => ({ id: booking.id, title: booking.title, type: booking.type, placeId: booking.placeId, originPlace, destinationPlace, originLabel: booking.originLabel, destinationLabel: booking.destinationLabel, memberStates })),
     currentMemberId: workspace.currentMemberId,
     mapPlaces: workspace.mapPlaces,
     savedPlaces: workspace.savedPlaces,
@@ -183,7 +186,7 @@ export function TripPlanWorkspace({ workspace, activeDayId, view, mapMode, query
   };
 
 
-  if (view === "map") return <main className="standalone-map"><TripMapToolbar slug={trip.slug} trips={mapTrips} days={workspace.days} dayId={activeDayId} mode={mapMode} /><PlanMap initialArea={areaFilter} slug={trip.slug} places={[]} workspace={mapWorkspace} activeDayId={activeDayId} mapMode={mapMode} /></main>;
+  if (view === "map") return <main className="standalone-map"><TripMapToolbar slug={trip.slug} trips={mapTrips} days={workspace.days} dayId={overviewDayId ?? "all"} mode={mapMode} /><PlanMap initialArea={areaFilter} slug={trip.slug} places={[]} workspace={mapWorkspace} activeDayId={activeDayId} mapMode={mapMode} overviewDayId={overviewDayId} /></main>;
 
   const hotelBookings = bookings.filter(({ booking }) => booking.type === "hotel");
   const accommodation = summarizeAccommodation(hotelBookings.map(({ booking }) => booking), workspace.costLines || []);
@@ -196,8 +199,15 @@ export function TripPlanWorkspace({ workspace, activeDayId, view, mapMode, query
       <div className="trip-console-side"><div className="booking-console"><span className="booking-console-label">住宿</span>{hotelBookings.length ? <><div className="accommodation-summary"><strong>{accommodation.count}项 · {accommodation.incomplete && accommodation.amounts.length ? `已记录 ${accommodationAmount}` : accommodationAmount}</strong>{accommodation.tentativeCount ? <small>其中 {accommodation.confirmedCount} 项已确认，{accommodation.tentativeCount} 项计划中</small> : <small>{accommodation.confirmedCount} 项已确认</small>}</div><AccommodationListControl>{hotelBookings.map((record) => <article key={record.booking.id}><b className="booking-summary-title"><TransportIcon kind="hotel" size={15} />{record.booking.title.replace("附近", "")}</b><span>{bookingStatus(record.booking.status, record.booking.type)} · {bookingTime(record.booking)}</span><BookingEditControl slug={trip.slug} booking={record} members={memberOptions} existingPlaces={existingPlaceChoices} /></article>)}</AccommodationListControl></> : <p className="booking-console-empty">还没有添加住宿</p>}<BookingCreateControl slug={trip.slug} members={memberOptions} existingPlaces={existingPlaceChoices} /></div></div>
     </header>
     <DayNavigation items={days.map((day) => ({ id: day.id, href: link(view, day.id), dateLabel: shortDate(day.date), areaLabel: dayArea(day, bookings, trip.cities), active: day.id === activeDayId }))} />
-    <nav className="plan-view-tabs" aria-label="工作台视图"><WorkspaceNavLink className={view === "planning" ? "active" : ""} href={link("planning")}>规划</WorkspaceNavLink><WorkspaceNavLink className={view === "budget" ? "active" : ""} href={link("budget")}>费用</WorkspaceNavLink></nav>
-    {view === "planning" && <><div className="empty-trip-actions"><PlaceDiscoveryControl slug={trip.slug} days={dayLabels} defaultDayId={activeDayId} existingPlaces={existingPlaceChoices} /></div><PlanningPanels library={<KnowledgeTripPicker slug={trip.slug} days={dayLabels} defaultDayId={activeDayId} />} itinerary={itinerary} map={<PlanningDesktopMap slug={trip.slug} workspace={mapWorkspace} activeDayId={activeDayId} mapMode="day" fullHref={link("map", activeDayId, "day")} />} /></>}
+    <div className="plan-workspace-toolbar">
+      <nav className="plan-view-tabs" aria-label="工作台视图"><WorkspaceNavLink className={view === "planning" ? "active" : ""} href={link("planning")}>规划</WorkspaceNavLink><WorkspaceNavLink className={view === "budget" ? "active" : ""} href={link("budget")}>费用</WorkspaceNavLink></nav>
+      {view === "planning" && <div className="plan-workspace-tools">
+        <PlaceDiscoveryControl slug={trip.slug} days={dayLabels} defaultDayId={activeDayId} existingPlaces={existingPlaceChoices} />
+        <KnowledgeTripPicker slug={trip.slug} days={dayLabels} defaultDayId={activeDayId} />
+      </div>}
+    </div>
+    {view === "planning" && <PlanningPanels itinerary={itinerary}
+      map={<PlanningDesktopMap slug={trip.slug} workspace={mapWorkspace} activeDayId={activeDayId} mapMode="day" overviewDayId={activeDayId} fullHref={link("map", "all", "day")} />} />}
     {view === "budget" && <BudgetWorkspace slug={trip.slug} budget={workspace.budget} members={memberOptions} days={dayLabels} cities={cityOptions} routeSegmentsByDay={workspace.routeSegmentsByDay} routePreferences={workspace.routePreferences} costMode={costMode} />}
   </main></TripBookShell>;
   return view === "planning" ? <RecentPlanningDays key={JSON.stringify([trip.slug, workspace.currentMemberId, memberFilter, areaFilter, categoryFilter, query])} href={link("planning")}>{page}</RecentPlanningDays> : page;

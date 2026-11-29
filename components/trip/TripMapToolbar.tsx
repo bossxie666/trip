@@ -13,7 +13,7 @@ export function TripMapToolbar({ slug, trips, days, dayId, mode }: { slug: strin
   }
   return <div className="standalone-map-toolbar">
     <label>旅行<select disabled={!ready} aria-label="选择地图行程" value={slug} onChange={event => change("trip", event.target.value)}>{trips.map(trip => <option key={trip.slug} value={trip.slug}>{trip.title}</option>)}</select></label>
-    <label>日期<select disabled={!ready} aria-label="选择地图日期" value={dayId} onChange={event => change("day", event.target.value)}>{days.map(day => <option key={day.id} value={day.id}>{day.date?.slice(5) || `Day ${day.dayNumber}`}</option>)}</select></label>
+    <label>高亮日期<select disabled={!ready} aria-label="选择地图日期" value={dayId} onChange={event => change("day", event.target.value)}><option value="all">全程</option>{days.map(day => <option key={day.id} value={day.id}>{day.date?.slice(5) || `Day ${day.dayNumber}`}</option>)}</select></label>
     <label>视图<select disabled={!ready} aria-label="选择地图视图" value={mode} onChange={event => change("mode", event.target.value)}><option value="day">行程路线</option><option value="library">攻略地图</option></select></label>
   </div>;
 }
