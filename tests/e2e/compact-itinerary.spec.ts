@@ -34,6 +34,7 @@ test("compact itinerary keeps editing and mobile ordering usable without hiding 
     await expect(edit).toBeFocused();
     const more = first.locator("summary[aria-label='更多行程操作']");
     if (info.project.name === "mobile") {
+      expect(await page.getByRole("button", { name: "＋ 添加行程", exact: true }).evaluate(element => getComputedStyle(element).position)).toBe("static");
       await expect(more).toBeVisible();
       await more.click();
       await expect(first.getByRole("button", { name: "上移", exact: true })).toBeDisabled();

@@ -149,6 +149,20 @@
 .trip-book-chapter-planning .itinerary-panel:has(.compact-itinerary) { overflow: visible; }
 
 @media (max-width: 680px) {
+  .trip-journal-workspace .itinerary-panel:has(.compact-itinerary) .add-itinerary-button {
+    position: static;
+    z-index: auto;
+    width: auto;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 5px;
+    box-shadow: none;
+    color: #fff;
+    font-size: 12px;
+  }
+  .trip-journal-workspace .itinerary-panel:has(.compact-itinerary) .add-itinerary-button::before { content: none; }
   .trip-journal-workspace .compact-itinerary { --timeline-rail: 28px; --timeline-gap: 9px; }
   .trip-journal-workspace .compact-itinerary::before { left: 13px; }
   .trip-journal-workspace .compact-itinerary article.timeline-node {
