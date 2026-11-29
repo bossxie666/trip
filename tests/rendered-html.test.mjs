@@ -803,7 +803,9 @@ test("creates and fully manages shared albums without leaking album media into o
     assert.equal(favorited.status, 200); assert.equal((await favorited.json()).album.photos.find((photo) => photo.assetId === assetA).isFavorite, true);
     const homeWithFavorites = await (await render("/")).text();
     assert.match(homeWithFavorites, /album-test-a/);
-    assert.doesNotMatch(homeWithFavorites, /album-test-b\?variant=card/);
+    assert.match(homeWithFavorites, /album-test-a\?variant=thumb/);
+    assert.match(homeWithFavorites, /album-test-a\?variant=display/);
+    assert.doesNotMatch(homeWithFavorites, /album-test-b\?variant=(?:card|thumb|display)/);
     const tagged = await render(`/api/albums/${albumId}/media/batch`, { method: "PATCH", body: { action: "addTag", assetIds: [assetA, assetB], tagName: "桂林山水" } });
     assert.equal(tagged.status, 200); assert.equal((await tagged.json()).album.tags[0].name, "桂林山水");
     const dated = await render(`/api/albums/${albumId}/media/batch`, { method: "PATCH", body: { action: "date", assetIds: [assetA], capturedAt: "2026-08-16T12:00:00" } });

@@ -1,3 +1,4 @@
+import { observeRibbonImages } from "./ribbon-images.js?v=20261129";
 export async function mount(root,data,signal,navigate){const escape=value=>String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[c]));
 if(navigate)root.addEventListener("click",event=>{const link=event.target.closest?.("a[href]");if(!link||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||link.hasAttribute("download")||(link.target&&link.target!=="_self"))return;const url=new URL(link.href,location.href);if(url.origin===location.origin&&/^https?:$/.test(url.protocol)&&navigate(url.pathname+url.search+url.hash))event.preventDefault();},{signal});
 const $=id=>root.getElementById(id);const lifetime=new AbortController();const listen=(target,name,fn)=>target.addEventListener(name,fn,{signal:lifetime.signal});let photos=data.photos.map((p,index)=>({...p,number:index+1,city:p.title,file:p.src})),favorites=new Set(photos.map(p=>p.id)),city="全部",current=photos[0]?.id,timer;
@@ -7,19 +8,21 @@ const pageSize = () => innerWidth <= 650 ? 3 : innerWidth <= 1000 ? 4 : 6;
 const list = () => photos.filter(p => favorites.has(p.id) && (city === "全部" || p.city === city));
 let period = 0, frame = 0, previous = 0, fraction = 0, pausedUntil = 0;
 let hovering = false, touching = false, inView = true;
-let count = 0, lastSize = pageSize();
+let count = 0, lastSize = pageSize(), stopImages = () => {};
 rail.style.scrollSnapType = "none";
 function render() {
   const items = list();
   count = items.length;
   const copies = count > 1 && !reduced.matches ? Math.ceil(pageSize() / count) + 2 : 1;
-  const groups = Array.from({length: copies}, (_, copy) => items.map((p, index) => `<article class="photo" style="transform:rotate(${index % 2 ? 2 : -2}deg);translate:0 ${index % 2 ? 4 : 0}px" ${copy ? 'aria-hidden="true"' : ""}><img loading="lazy" decoding="async" draggable="false" role="button" tabindex="${copy ? -1 : 0}" data-open="${escape(p.id)}" src="${escape(p.src)}" alt="${escape(p.title)}"><button class="heart" tabindex="${copy ? -1 : 0}" data-heart="${escape(p.id)}" aria-label="取消收藏${escape(p.title)}" aria-pressed="true">♥</button><div class="caption"><span>${escape(p.title)}</span><small>${String(p.number).padStart(2,'0')}</small></div></article>`).join(""));
+  const groups = Array.from({length: copies}, (_, copy) => items.map((p, index) => `<article class="photo" style="transform:rotate(${index % 2 ? 2 : -2}deg);translate:0 ${index % 2 ? 4 : 0}px" ${copy ? 'aria-hidden="true"' : ""}><img loading="lazy" decoding="async" draggable="false" role="button" tabindex="${copy ? -1 : 0}" data-open="${escape(p.id)}" data-src="${escape(p.src)}" alt="${escape(p.title)}"><button class="heart" tabindex="${copy ? -1 : 0}" data-heart="${escape(p.id)}" aria-label="取消收藏${escape(p.title)}" aria-pressed="true">♥</button><div class="caption"><span>${escape(p.title)}</span><small>${String(p.number).padStart(2,'0')}</small></div></article>`).join(""));
+  stopImages();
   rail.innerHTML = count ? groups.join("") : '<div class="empty">暂无收藏</div>';
   root.querySelector(".memory-strip").classList.toggle("is-empty", !count);
   $("total").textContent = favorites.size;
   $("picks").innerHTML = "";
   updateHeart();
   measure();
+  stopImages = observeRibbonImages(rail);
 }
 function measure() {
   const repeated = count && rail.children[count];
@@ -274,5 +277,5 @@ openButton.onclick=()=>void loadScene(true);$("scene-canvas").onclick=()=>void l
 sceneWrap.onkeydown=e=>{if(e.target.closest("button,a,input"))return;if(e.key==="Enter"||e.key===" "){e.preventDefault();void loadScene(true)}};
 if(restored)void loadScene(false);else sceneWrap.dataset.state="closed";
 
-return ()=>{if(warmIdle)cancelIdleCallback(warmIdle);railObserver.disconnect();sight.disconnect();cancelAnimationFrame(frame);lifetime.abort();chapterObserver.disconnect();clearTimeout(timer);clearDiscClick();playRequest++;audio.onplay=audio.onpause=audio.onended=audio.onerror=null;audio.pause();audio.removeAttribute("src");audio.load();sceneCleanup?.();root.querySelectorAll("dialog[open]").forEach(d=>d.close());};
+return ()=>{if(warmIdle)cancelIdleCallback(warmIdle);stopImages();railObserver.disconnect();sight.disconnect();cancelAnimationFrame(frame);lifetime.abort();chapterObserver.disconnect();clearTimeout(timer);clearDiscClick();playRequest++;audio.onplay=audio.onpause=audio.onended=audio.onerror=null;audio.pause();audio.removeAttribute("src");audio.load();sceneCleanup?.();root.querySelectorAll("dialog[open]").forEach(d=>d.close());};
 }

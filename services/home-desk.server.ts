@@ -15,6 +15,8 @@ export async function getHomeDesk(memberId: string) {
     trips:trips.slice(0,8).map(t=>({id:t.id,title:t.title,cover:tripCoverCardUrl(t.cover),href:`/trips/${t.slug}/plan`})),
     cities:[...new Map(trips.flatMap(t=>t.cities).map(c=>[c.cityId,{name:c.name,lat:c.centerLat,lng:c.centerLng,href:`/cities/${c.slug}`}])).values()],
     albums:albums.results.map(a=>({id:a.id,title:a.title,cover:a.cover?`/api/media/${a.cover}?variant=card`:null,href:`/albums/${a.id}`})),
-    photos:photos.results.map(p=>({id:p.id,albumId:p.albumId,title:p.title,src:`/api/media/${p.id}?variant=card`,full:`/api/media/${p.id}?variant=display`,href:`/albums/${p.albumId}`})),
+    // Ribbon photos occupy at most ~200 CSS pixels. Use the existing 480px
+    // thumbnail; an absent 960px card can otherwise stream the full original.
+    photos:photos.results.map(p=>({id:p.id,albumId:p.albumId,title:p.title,src:`/api/media/${p.id}?variant=thumb`,full:`/api/media/${p.id}?variant=display`,href:`/albums/${p.albumId}`})),
   };
 }
