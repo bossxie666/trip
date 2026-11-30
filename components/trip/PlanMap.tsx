@@ -11,7 +11,7 @@ import type { AMapRouteMode, AMapRouteResult } from "@/services/amap/amap-types"
 import { routeStrokeColor, transitLegStrokeColor } from "@/services/amap/subway-colors";
 import { isFerryLeg, routeFare, transitLineSummary } from "@/services/amap/route-presentation";
 import { filterTimelineForMember, numberTimelineNodes, type TimelineNode, type TimelineEdge } from "@/services/timeline-assembler";
-import { buildTripMapOverview, overviewModeStyle, type TripMapOverview } from "@/services/trip-map-overview";
+import { buildTripMapOverview, overviewModeStyle } from "@/services/trip-map-overview";
 import { TransportIcon, iconForRouteMode } from "./TransportIcon";
 import { type AMapMarker, type AMapNamespace, type AMapObject } from "./amap-client-types";
 import { useWorkspaceNavigation } from "./useWorkspaceNavigation";
@@ -53,13 +53,13 @@ function segmentParticipantSummary(segment: Segment, members: { id: string }[] =
   return { unknown: false, count: memberIds.filter((memberId) => segment.from.memberStates?.[memberId] === "present" && segment.to.memberStates?.[memberId] === "present").length };
 }
 
-export type PlanMapProps = { slug: string; places?: { id: string; name: string; latitude: number | null; longitude: number | null; candidate: boolean; order: number | null }[]; workspace?: Workspace; activeDayId?: string; mapMode?: "day" | "library"; compact?: boolean; initialArea?: string; overviewDayId?: string | null; overviewData?: TripMapOverview };
+export type PlanMapProps = { slug: string; places?: { id: string; name: string; latitude: number | null; longitude: number | null; candidate: boolean; order: number | null }[]; workspace?: Workspace; activeDayId?: string; mapMode?: "day" | "library"; compact?: boolean; initialArea?: string; overviewDayId?: string | null };
 
 export function PlanMap(props: PlanMapProps) {
   return <MapRecoveryBoundary><PlanMapContent {...props} /></MapRecoveryBoundary>;
 }
 
-function PlanMapContent({ slug, places = [], workspace, activeDayId, mapMode = "day", compact = false, initialArea = "all", overviewDayId, overviewData }: PlanMapProps) {
+function PlanMapContent({ slug, places = [], workspace, activeDayId, mapMode = "day", compact = false, initialArea = "all", overviewDayId }: PlanMapProps) {
   const { refreshWorkspace } = useWorkspaceNavigation();
   const router = useRouter();
   const interactive = useClientReady();
@@ -84,17 +84,16 @@ function PlanMapContent({ slug, places = [], workspace, activeDayId, mapMode = "
     : workspace ? [] : dayStops.slice(1).map((to, index) => { const from = dayStops[index]; return { id: `${from.id}-${to.id}`, from, to, crossCity: from.place.cityId !== to.place.cityId }; });
   const entries = useMemo<MapEntry[]>(() => workspace?.mapPlaces || places.map((place) => ({ place: { ...place, cityId: "", address: null }, kind: place.candidate ? "candidate" : "itinerary", planStatus: place.candidate ? "candidate" : "selected" })), [workspace, places]);
   const overview = useMemo(() => {
-    if (overviewData) return overviewData;
     if (mapMode !== "day" || overviewDayId === undefined || !workspace?.timelineNodesByDay) return null;
     return buildTripMapOverview({
-      nodesByDay: workspace.timelineNodesByDay,
-      edgesByDay: workspace.timelineEdgesByDay || {},
+      nodesByDay: compact && overviewDayId ? { [overviewDayId]: workspace.timelineNodesByDay[overviewDayId] || [] } : workspace.timelineNodesByDay,
+      edgesByDay: compact && overviewDayId ? { [overviewDayId]: workspace.timelineEdgesByDay?.[overviewDayId] || [] } : workspace.timelineEdgesByDay || {},
       preferences: workspace.routePreferences || [],
       memberFilter,
       preferenceMemberId: memberFilter === "all" ? workspace.currentMemberId || null : memberFilter,
       focusDayId: overviewDayId,
     });
-  }, [mapMode, memberFilter, overviewData, overviewDayId, workspace]);
+  }, [compact, mapMode, memberFilter, overviewDayId, workspace]);
   const mapEntries = useMemo<MapEntry[]>(() => {
     if (overview) return overview.markers.map(marker => ({
       place: marker.place,
@@ -138,11 +137,11 @@ function PlanMapContent({ slug, places = [], workspace, activeDayId, mapMode = "
   const focusedFitSignature = `${focusedRecommendationId || ""}:${focusedEntries.map((entry) => entry.place.id).join(",")}`;
   const fitSignature = [
     mapMode,
-    overview ? "all-trip" : activeDay?.id || "",
+    overview && !compact ? "all-trip" : activeDay?.id || "",
     mapMode === "library" ? `${area}:${category}:${dayFilter}` : memberFilter,
     visible.map((entry) => `${entry.place.id}:${entry.place.longitude}:${entry.place.latitude}`).join(","),
   ].join("|");
-  const fitContext = [mapMode, overview ? "all-trip" : activeDay?.id || "", area, category, dayFilter, memberFilter, visible.map((entry) => entry.place.id).join(",")].join("|");
+  const fitContext = [mapMode, overview && !compact ? "all-trip" : activeDay?.id || "", area, category, dayFilter, memberFilter, visible.map((entry) => entry.place.id).join(",")].join("|");
   const dayHighlightIds = useMemo(() => new Set((workspace?.days.find((day) => day.id === dayFilter)?.items || []).map(({ item }) => item.placeId).filter((id): id is string => Boolean(id))), [dayFilter, workspace]);
   const areaOptions = mapAreaOptions(workspace?.cities || [], entries.map(entry => entry.place), area);
   const searchCity = mapAreaCity(area, workspace?.cities || []);
