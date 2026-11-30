@@ -14,6 +14,7 @@ import { filterTimelineForMember, numberTimelineNodes, type TimelineNode, type T
 import { buildTripMapOverview, overviewModeStyle } from "@/services/trip-map-overview";
 import { TransportIcon, iconForRouteMode } from "./TransportIcon";
 import { type AMapMarker, type AMapNamespace, type AMapObject } from "./amap-client-types";
+import { isRecordedTransport, type RoutePreferenceMode } from "@/models/planning";
 import { useWorkspaceNavigation } from "./useWorkspaceNavigation";
 import { createAMapFrame } from "./amap-frame";
 import { MapRecoveryBoundary } from "./MapRecoveryBoundary";
@@ -26,7 +27,7 @@ type Stop = { id: string; source: "itinerary" | "booking"; title: string; place:
 type Segment = { id: string; from: Stop; to: Stop; crossCity: boolean };
 type MapEntry = { place: Place; kind: "itinerary" | "booking" | "recommendation" | "saved" | "candidate"; planStatus: "candidate" | "selected" | "locked"; category?: string | null; areaKey?: string | null; recommendationTitle?: string | null; recommendations?: { id: string; title: string; kind: "place" | "guide"; sortOrder: number }[]; timelineId?: string; nodeNumber?: number; highlighted?: boolean };
 type SearchPoi = { id: string; name: string; address: string | null; district: string | null; cityName?: string | null; longitude: number; latitude: number };
-type Workspace = { days: Day[]; cities: { id: string; name: string }[]; members?: { id: string; displayName: string }[]; currentMemberId?: string | null; memberFilter?: string; bookings?: { id: string; title: string; type: string; placeId?: string | null; originPlace?: Place | null; destinationPlace?: Place | null; originLabel?: string | null; destinationLabel?: string | null; memberStates?: Record<string, "present" | "absent" | "partial" | "unknown"> }[]; mapPlaces?: MapEntry[]; savedPlaces?: { id: string; place: Place; city: { id: string; name: string }; note?: string | null }[]; routeStopsByDay?: Record<string, Stop[]>; routeSegmentsByDay?: Record<string, Segment[]>; routePreferences?: { dayId: string; fromId: string; toId: string; memberId: string | null; preferredMode: AMapRouteMode }[]; timelineNodesByDay?: Record<string, TimelineNode[]>; timelineEdgesByDay?: Record<string, TimelineEdge[]> };
+type Workspace = { days: Day[]; cities: { id: string; name: string }[]; members?: { id: string; displayName: string }[]; currentMemberId?: string | null; memberFilter?: string; bookings?: { id: string; title: string; type: string; placeId?: string | null; originPlace?: Place | null; destinationPlace?: Place | null; originLabel?: string | null; destinationLabel?: string | null; memberStates?: Record<string, "present" | "absent" | "partial" | "unknown"> }[]; mapPlaces?: MapEntry[]; savedPlaces?: { id: string; place: Place; city: { id: string; name: string }; note?: string | null }[]; routeStopsByDay?: Record<string, Stop[]>; routeSegmentsByDay?: Record<string, Segment[]>; routePreferences?: { dayId: string; fromId: string; toId: string; memberId: string | null; preferredMode: RoutePreferenceMode }[]; timelineNodesByDay?: Record<string, TimelineNode[]>; timelineEdgesByDay?: Record<string, TimelineEdge[]> };
 
 const modeLabels: Record<AMapRouteMode, string> = { walking: "步行", subway: "公共交通", bus: "公共交通", mixed_transit: "公共交通", taxi: "打车", driving: "驾车", bicycling: "骑行", transit: "公共交通" };
 const categoryLabels = [{ key: "all", label: "全部" }, { key: "attraction", label: "景点" }, { key: "food", label: "美食" }, { key: "cafe", label: "咖啡" }, { key: "shopping", label: "购物" }, { key: "guide", label: "攻略" }, { key: "other", label: "其他" }];
@@ -299,7 +300,10 @@ function PlanMapContent({ slug, places = [], workspace, activeDayId, mapMode = "
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [mapMode, search, searchCity, searchRegion, slug]);
   function savedModeFor(segment: Segment) { return workspace?.routePreferences?.find((preference) => preference.dayId === activeDay?.id && preference.fromId === segment.from.id && preference.toId === segment.to.id && (preference.memberId === memberFilter || (memberFilter === "all" && preference.memberId === (workspace.currentMemberId || null))))?.preferredMode; }
-  function preferredFor(segment: Segment) { return savedModeFor(segment) || "transit"; }
+  function preferredFor(segment: Segment) {
+    const mode = savedModeFor(segment);
+    return isRecordedTransport(mode) ? null : mode || "transit";
+  }
   async function planSegment(segment: Segment, mode: AMapRouteMode, persistPreference = true) {
     if (sameRoutePlace(segment.from.place, segment.to.place)) return;
     const cached = routeComparisons[segment.id]?.[mode];
@@ -335,7 +339,7 @@ function PlanMapContent({ slug, places = [], workspace, activeDayId, mapMode = "
       setError(caught instanceof Error ? caught.message : "路线暂时无法计算，请重试。");
     } finally { if (requestId === routeRequestRef.current) setRouting(null); }
   }
-  useEffect(() => { if (mapMode !== "day" || !activeDay || !daySegments.length || overviewDayId === null) return; const first = daySegments.find((segment) => !segment.crossCity && !sameRoutePlace(segment.from.place, segment.to.place) && (!overview || savedModeFor(segment))); if (!first || defaultRouteKey.current === `${activeDay.id}:${first.id}:${memberFilter}:${preferredFor(first)}` || routeResults[first.id] || routing) return; defaultRouteKey.current = `${activeDay.id}:${first.id}:${memberFilter}:${preferredFor(first)}`; void planSegment(first, preferredFor(first), false); }, [activeDay, daySegments, mapMode, memberFilter, overview, overviewDayId, routeResults, routing]);
+  useEffect(() => { if (mapMode !== "day" || !activeDay || !daySegments.length || overviewDayId === null) return; const first = daySegments.find((segment) => !segment.crossCity && !sameRoutePlace(segment.from.place, segment.to.place) && preferredFor(segment) && (!overview || savedModeFor(segment))); if (!first || defaultRouteKey.current === `${activeDay.id}:${first.id}:${memberFilter}:${preferredFor(first)}` || routeResults[first.id] || routing) return; defaultRouteKey.current = `${activeDay.id}:${first.id}:${memberFilter}:${preferredFor(first)}`; const mode = preferredFor(first); if (mode) void planSegment(first, mode, false); }, [activeDay, daySegments, mapMode, memberFilter, overview, overviewDayId, routeResults, routing]);
   async function saveSearch(action: "add" | "save" | "recommendation") { const poi = searchResults.find((item) => item.id === selectedSearch); if (!poi) return; setSearching(true); try { const endpoint = action === "add" ? `/api/trips/${encodeURIComponent(slug)}/plan/items` : action === "save" ? `/api/trips/${encodeURIComponent(slug)}/saved-places` : `/api/trips/${encodeURIComponent(slug)}/recommendations`; const cityId = mapMode === "library" ? searchCity?.id : undefined; const body = action === "add" ? { dayId: targetDayId || activeDay?.id, providerPlaceId: poi.id, cityId, itemType: "place" } : action === "save" ? { providerPlaceId: poi.id, cityId } : { title: poi.name, providerPlaceId: poi.id, cityId, category: "attraction", areaKey: area === "tonglu" ? "tonglu" : area === "hangzhou" ? "hangzhou" : area === "shanghai" ? "shanghai" : null, areaLabel: area === "tonglu" ? "桐庐" : poi.cityName || searchCity?.name || null }; const response = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); const payload = await response.json() as { error?: string }; if (!response.ok) throw new Error(payload.error || "保存失败"); refreshWorkspace(); } catch (caught) { setError(caught instanceof Error ? caught.message : "保存失败"); } finally { setSearching(false); } }
   async function bindSearchToBooking() {
     const poi = searchResults.find((item) => item.id === selectedSearch);
@@ -406,7 +410,8 @@ function PlanMapContent({ slug, places = [], workspace, activeDayId, mapMode = "
         ) : null}
         {daySegments.map((segment) => {
           const route = routeResults[segment.id];
-          const mode = route?.mode || preferredFor(segment);
+          const recordedMode = savedModeFor(segment);
+          const mode = route?.mode || preferredFor(segment) || "transit";
           const alternatives = routeComparisons[segment.id] || {};
           const participantSummary = segmentParticipantSummary(segment, workspace.members || []);
           return (
@@ -429,6 +434,8 @@ function PlanMapContent({ slug, places = [], workspace, activeDayId, mapMode = "
                 <p className="cross-city-note">
                   跨城市交通不在市内路线估算中，请在订单或行程中确认长途交通。
                 </p>
+              ) : isRecordedTransport(recordedMode) ? (
+                <p className="cross-city-note">{overviewModeStyle[recordedMode].label}</p>
               ) : (
                 <>
                   <div className="route-choice">

@@ -14,7 +14,12 @@ export type ParticipantOverride = "included" | "excluded";
 export type ConstraintStrength = "soft" | "hard";
 export type BudgetCategory = "food" | "local_transport" | "entertainment" | "shopping" | "other";
 export type ExpenseScope = "personal" | "shared";
-export type RoutePreferenceMode = "walking" | "transit" | "subway" | "bus" | "mixed_transit" | "taxi" | "bicycling";
+export const ROUTE_PREFERENCE_MODES = ["walking", "transit", "subway", "bus", "mixed_transit", "taxi", "bicycling", "ground", "day_tour"] as const;
+export type RoutePreferenceMode = typeof ROUTE_PREFERENCE_MODES[number];
+
+export function isRecordedTransport(mode: RoutePreferenceMode | null | undefined): mode is "ground" | "day_tour" {
+  return mode === "ground" || mode === "day_tour";
+}
 export type RouteSource = "itinerary" | "booking";
 
 export type TripSavedPlace = {

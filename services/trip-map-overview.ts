@@ -1,11 +1,12 @@
+import type { RoutePreferenceMode } from "../models/planning.ts";
 import type { AMapRouteMode } from "./amap/amap-types";
 import { isGroundTransferBooking, transportDisplayLabel } from "./booking-semantics.ts";
 import { sameRoutePlace } from "./route-location.ts";
 import { filterTimelineForMember, numberTimelineNodes, type TimelineEdge, type TimelineNode, type TimelinePlace } from "./timeline-assembler.ts";
 
-type Preference = { dayId: string; fromId: string; toId: string; memberId: string | null; preferredMode: AMapRouteMode };
+type Preference = { dayId: string; fromId: string; toId: string; memberId: string | null; preferredMode: RoutePreferenceMode };
 type Point = Pick<TimelinePlace, "id" | "name" | "cityId" | "address"> & { latitude: number; longitude: number };
-type MapMode = AMapRouteMode | "rail" | "ground" | "flight" | "ferry" | "unknown";
+type MapMode = AMapRouteMode | "rail" | "ground" | "day_tour" | "flight" | "ferry" | "unknown";
 type Marker = { place: Point; nodeId: string; kind: "itinerary" | "booking"; highlighted: boolean; number?: number };
 export type TripMapOverview = { markers: Marker[]; lines: Line[] };
 type Line = { id: string; mode: MapMode; label: string; path: [[number, number], [number, number]]; highlighted: boolean };
@@ -20,6 +21,7 @@ export const overviewModeStyle: Record<MapMode, { label: string; color: string }
   bus: { label: "公共交通", color: "#3b66a9" },
   mixed_transit: { label: "公共交通", color: "#3b66a9" },
   rail: { label: "铁路", color: "#6b47a9" },
+  day_tour: { label: "一日游", color: "#a54774" },
   ground: { label: "包车 / 接送", color: "#c36024" },
   flight: { label: "飞机", color: "#255a98" },
   ferry: { label: "轮渡", color: "#087f89" },

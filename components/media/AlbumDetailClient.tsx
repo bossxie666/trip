@@ -64,7 +64,7 @@ export function AlbumDetailClient({ album: initial, currentMemberId }: { album: 
   useEffect(() => {
     const target = moreRef.current;
     if (!target || !album.pagination.nextCursor || loading || pageError || viewer || busy || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) void loadMore(); }, { rootMargin: "400px" });
+    const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) void loadMore(); });
     observer.observe(target); return () => observer.disconnect();
   }, [album.pagination.nextCursor, loading, pageError, viewer, busy, loadMore]);
   async function nextPhoto() {

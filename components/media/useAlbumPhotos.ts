@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { AlbumDetail } from "@/models/album";
+import { ALBUM_INITIAL_PHOTO_LIMIT, type AlbumDetail } from "@/models/album";
 
 export function useAlbumPhotos(initial: AlbumDetail) {
   const [album, setAlbum] = useState(initial), [loading, setLoading] = useState<"" | "more" | "refresh">(""), [error, setError] = useState("");
@@ -15,7 +15,7 @@ export function useAlbumPhotos(initial: AlbumDetail) {
     pending.current = controller; running.current = true;
     setLoading(mode === "more" ? "more" : "refresh"); setError("");
     const before = current.current, activeFilter = filter ?? before.pagination.filter;
-    const target = mode === "refresh" ? Math.max(60, before.photos.length) : 60;
+    const target = Math.max(ALBUM_INITIAL_PHOTO_LIMIT, before.photos.length);
     let cursor = mode === "more" ? before.pagination.nextCursor : null;
     const photos = mode === "more" ? [...before.photos] : [];
     const seen = new Set(photos.map(photo => photo.assetId));
@@ -24,6 +24,7 @@ export function useAlbumPhotos(initial: AlbumDetail) {
       do {
         const query = new URLSearchParams({ filter: activeFilter });
         if (cursor) query.set("cursor", cursor);
+        else query.set("limit", String(ALBUM_INITIAL_PHOTO_LIMIT));
         const response = await fetch(`/api/albums/${encodeURIComponent(initial.id)}?${query}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]), cache: "no-store" });
         const payload = await response.json() as { album?: AlbumDetail; error?: string; message?: string };
         if (!response.ok || !payload.album) throw new Error(payload.message || payload.error || "照片读取失败，请重试。");

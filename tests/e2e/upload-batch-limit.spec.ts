@@ -14,10 +14,13 @@ test("album accepts more than twenty photos in one selection", async ({ page }) 
     const chooser = page.waitForEvent("filechooser");
     await page.getByRole("button", { name: "添加照片", exact: true }).click();
     const buffer = readFileSync("tests/fixtures/photo.png");
-    await (await chooser).setFiles(Array.from({ length: 21 }, (_, i) => ({ name: `batch-${i}.png`, mimeType: "image/png", buffer })));
-    await expect(page.locator(".album-photo-tile")).toHaveCount(21, { timeout: 90_000 });
+    await (await chooser).setFiles(Array.from({ length: 25 }, (_, i) => ({ name: `batch-${i}.png`, mimeType: "image/png", buffer })));
+    await expect(page.getByRole("button", { name: /加载更多 · 24 \/ 25/ })).toBeAttached({ timeout: 90_000 });
     await page.reload();
-    await expect(page.locator(".album-photo-tile")).toHaveCount(21);
+    const tiles = page.locator(".album-photo-tile");
+    await expect(tiles).toHaveCount(24);
+    await page.getByRole("button", { name: /加载更多 · 24 \/ 25/ }).scrollIntoViewIfNeeded();
+    await expect(tiles).toHaveCount(25);
   } finally { await fixtureRequest(page, "DELETE", `/api/albums/${album.id}`); }
 });
 

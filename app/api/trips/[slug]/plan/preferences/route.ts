@@ -1,11 +1,11 @@
 import { getCurrentMember } from "@/services/auth.server";
 import { listRoutePreferences, upsertRoutePreference } from "@/services/route-preference-repository.server";
-import type { RoutePreferenceMode, RouteSource } from "@/models/planning";
+import { ROUTE_PREFERENCE_MODES, type RoutePreferenceMode, type RouteSource } from "@/models/planning";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { tripMemberRecords, tripRecords } from "@/db/schema";
 
-const modes = new Set<RoutePreferenceMode>(["walking", "transit", "subway", "bus", "mixed_transit", "taxi", "bicycling"]);
+const modes = new Set<RoutePreferenceMode>(ROUTE_PREFERENCE_MODES);
 const sources = new Set<RouteSource>(["itinerary", "booking"]);
 
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
