@@ -82,6 +82,10 @@ test("arbitrary trip cities filter map search and repeated places do not request
     await expect(segment.getByText("一日游", { exact: true })).toBeVisible();
     await page.reload();
     await expect(segment.getByText("一日游", { exact: true })).toBeVisible();
+    await page.goto(`/trips/${trip.slug}/plan?view=map`);
+    const routeDetail = page.getByRole("combobox", { name: "路段详情" });
+    await routeDetail.selectOption({ label: "重复集合点 → 次日地点 · 一日游" });
+    await expect(page.locator(".trip-map-picked").getByRole("status")).toContainText("暂无里程或用时");
     expect(routeRequests).toBe(0);
   } finally { await fixtureRequest(page, "DELETE", root); }
 });

@@ -8,6 +8,8 @@ import { WorkspaceNavLink as Link } from "@/components/trip/WorkspaceNavLink";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { listActiveMembers } from "@/services/member-repository.server";
 
+export const metadata = { title: "我的旅行 · Trip Bossxie" };
+
 const statusLabels = {
   inspiration: "灵感",
   planning: "待出行",

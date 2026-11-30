@@ -5,6 +5,8 @@ import { AlbumIndexClient } from "@/components/media/AlbumIndexClient";
 import { getCurrentMember } from "@/services/auth.server";
 import { listAlbums, listAlbumTripOptions } from "@/services/album-service.server";
 
+export const metadata = { title: "相册 · Trip Bossxie" };
+
 export const dynamic = "force-dynamic";
 export default async function AlbumsPage() {
   const actor = await getCurrentMember(); if (!actor) redirect("/unlock?returnTo=%2Falbums");
