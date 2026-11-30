@@ -31,7 +31,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
       title = title || recommendation.title;
       itemType = body.itemType || (recommendation.kind === "place" ? "place" : "activity");
     } else if (body.providerPlaceId) {
-      placeId = (await createAmapPlace(slug, { providerPlaceId: body.providerPlaceId, cityId: body.cityId }, actor.id)).id;
+      const place = await createAmapPlace(slug, { providerPlaceId: body.providerPlaceId, cityId: body.cityId }, actor.id);
+      placeId = place.id;
+      if (itemType === "place") title = place.name;
     }
     if (!placeId && !title) return Response.json({ error: "请填写事项名称或选择地点。" }, { status: 400 });
     if (placeId && !title) title = (await db.select({ name: placeRecords.name }).from(placeRecords).where(eq(placeRecords.id, placeId)).limit(1))[0]?.name || "未命名地点";
