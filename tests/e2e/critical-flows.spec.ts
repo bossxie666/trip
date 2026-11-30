@@ -46,14 +46,11 @@ test("loads the planning map when its canvas scrolls into view", async ({ page }
   const placeholder = page.locator(".planning-map-placeholder");
   await expect(placeholder).not.toBeInViewport();
   expect(mapRequested).toBe(false);
-  if (mobile) {
-    await expect(placeholder).toBeHidden();
-    await page.getByRole("link", { name: "放大查看 →" }).click();
-    await expect(page).toHaveURL(/view=map/);
-  } else {
-    await placeholder.scrollIntoViewIfNeeded();
-  }
-  await expect(page.getByLabel("高德地图", { exact: true })).toBeAttached();
+  const panel = page.locator(".planning-map-panel");
+  await expect(panel.getByRole("heading", { name: "当天地图" })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "查看全程地图 →" })).toHaveAttribute("href", /day=all/);
+  await placeholder.scrollIntoViewIfNeeded();
+  await expect(panel.getByLabel("高德地图", { exact: true })).toBeAttached();
   expect(mapRequested).toBe(true);
 });
 

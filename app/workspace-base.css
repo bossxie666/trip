@@ -238,7 +238,8 @@ body:has(.trip-book-shell) {
     order: -1;
   }
 
-  .trip-book-chapter-planning .planning-map-panel > :not(header) {
-    display: none;
+  .trip-book-chapter-planning .planning-map-panel .plan-map-canvas-wrap,
+  .trip-book-chapter-planning .planning-map-panel .planning-map-placeholder {
+    min-height: 280px;
   }
 }

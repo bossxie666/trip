@@ -4,7 +4,7 @@ import { enterTestSession, fixtureRequest } from "./session";
 
 test("arbitrary trip cities filter map search and repeated places do not request transport", async ({ page }) => {
   await enterTestSession(page);
-  const response = await fixtureRequest(page, "POST", "/api/trips", { title: `通用地图-${randomUUID()}`, status: "planning", cities: ["西宁", "成都"], startDate: "2027-04-01", endDate: "2027-04-01", memberIds: ["member-nini"], people: 1 });
+  const response = await fixtureRequest(page, "POST", "/api/trips", { title: `通用地图-${randomUUID()}`, status: "planning", cities: ["西宁", "成都"], startDate: "2027-04-01", endDate: "2027-04-02", memberIds: ["member-nini"], people: 1 });
   expect(response.status()).toBe(201);
   const { trip } = await response.json(), root = `/api/trips/${trip.slug}`;
   let routeRequests = 0;
@@ -20,16 +20,23 @@ test("arbitrary trip cities filter map search and repeated places do not request
     expect(created.status()).toBe(201);
     const { place } = await created.json();
     for (let index = 0; index < 2; index++) expect((await fixtureRequest(page, "POST", `${root}/plan/items`, { dayId: trip.days[0].id, placeId: place.id, itemType: "place" })).status()).toBe(201);
+    const otherDay = await fixtureRequest(page, "POST", `${root}/plan/places`, { name: "次日地点", cityId: city.id, latitude: 36.65, longitude: 101.85 });
+    expect(otherDay.status()).toBe(201);
+    const { place: otherDayPlace } = await otherDay.json();
+    expect((await fixtureRequest(page, "POST", `${root}/plan/items`, { dayId: trip.days[1].id, placeId: otherDayPlace.id, itemType: "place" })).status()).toBe(201);
     await page.goto(`/trips/${trip.slug}/plan?view=planning&member=all`);
     await expect(page.getByRole("heading", { name: "重复集合点", exact: true })).toHaveCount(2);
     await expect(page.getByText("同一地点，无需交通", { exact: true })).toBeVisible();
-    await page.goto(`/trips/${trip.slug}/plan?view=map&member=all`);
+    const dayMap = page.locator(".planning-map-panel");
+    await dayMap.scrollIntoViewIfNeeded();
+    await expect(dayMap.locator(".trip-map-key strong")).toHaveText("1 个地点");
+    await dayMap.getByRole("link", { name: "查看全程地图 →" }).click();
     const dateFilter = page.getByRole("combobox", { name: "选择地图日期", exact: true });
     await expect(dateFilter).toHaveValue("all");
-    await expect(page.locator(".trip-map-key strong")).toHaveText("1 个地点");
+    await expect(page.locator(".trip-map-key strong")).toHaveText("2 个地点");
     await dateFilter.selectOption(trip.days[0].id);
     await expect(page.getByText("同一地点，无需交通", { exact: true })).toBeVisible();
-    await expect(page.locator(".trip-map-key strong")).toHaveText("1 个地点");
+    await expect(page.locator(".trip-map-key strong")).toHaveText("2 个地点");
     expect(routeRequests).toBe(0);
     await page.getByRole("combobox", { name: "选择地图视图", exact: true }).selectOption("library");
     const regions = page.locator(".map-filter-row").filter({ has: page.getByText("地域", { exact: true }) });
