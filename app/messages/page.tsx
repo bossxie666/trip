@@ -5,6 +5,8 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { getCurrentMember } from "@/services/auth.server";
 import { listGuestbookMessages } from "@/services/guestbook-service.server";
 
+export const metadata = { title: "留言 · Trip Bossxie" };
+
 export const dynamic = "force-dynamic";
 
 export default async function MessagesPage() {

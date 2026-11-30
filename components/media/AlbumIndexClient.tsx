@@ -46,7 +46,7 @@ function AlbumBookCard({ album, index, trips, members, currentMemberId }: { albu
     <Link className="album-book-open" href={`/albums/${album.id}`}>
       <span className="album-book-spine" aria-hidden="true" />
       <span className={`album-book-image${replacing ? " is-replacing" : ""}`}>{album.coverMediaAssetId ? <img src={`/api/media/${album.coverMediaAssetId}?variant=card`} alt="" width={640} height={420} loading="lazy" /> : <span className="album-book-empty"><BookOpen size={42} /></span>}</span>
-      <span className="album-book-meta"><small>{album.tripTitle || "独立相册"}</small><strong>{album.title}</strong><span>{album.photoCount} 张照片</span></span>
+      <span className="album-book-meta"><strong>{album.title}</strong>{album.tripTitle && album.tripTitle !== album.title && <small>行程 · {album.tripTitle}</small>}<span>{album.photoCount} 张照片</span></span>
     </Link>
     {album.canEditAlbum && <button className="album-book-replace" type="button" disabled={!ready || replacing} aria-label={`替换${album.title}的封面`} onClick={() => inputRef.current?.click()} />}
     {error && !editOpen && <p className="form-error" role="alert">{error}</p>}

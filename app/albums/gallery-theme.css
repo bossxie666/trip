@@ -148,7 +148,7 @@
 .album-book-image img,.album-book-empty { display:grid; place-items:center; width:100%; height:100%; object-fit:cover; }
 .album-book-empty { color:#746b5c; background:linear-gradient(145deg,#f4efe3,#d9cfbc); }
 .album-book-meta { display:grid; align-content:center; gap:5px; min-width:0; padding:8px 12px 9px 16%; background:linear-gradient(178deg,#faf5e9,#f0e6d2); }
-.album-book-meta small { overflow:hidden; color:#d96557; font-size:10px; font-weight:800; text-overflow:ellipsis; white-space:nowrap; }
+.album-book-meta small { justify-self:start; max-width:100%; overflow:hidden; padding:2px 6px; border-radius:3px; background:#efe2ce; color:#73513a; font-size:10px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
 .album-book-meta strong { min-width:0; font-family:"KaiTi",serif; font-size:clamp(16px,1.5vw,22px); font-weight:500; line-height:1.2; overflow-wrap:anywhere; }
 .album-book-meta span { color:#72746f; font-size:11px; }
 .album-book-replace { position:absolute; z-index:7; top:0; right:7px; left:12%; height:54%; border:0; background:transparent; cursor:pointer; }

@@ -67,6 +67,7 @@ function PlanMapContent({ slug, places = [], workspace, activeDayId, mapMode = "
   const namespaceRef = useRef<AMapNamespace | null>(null);
   const container = useRef<HTMLDivElement>(null), mapRef = useRef<AMapObject | null>(null), overlays = useRef<unknown[]>([]), markerObjects = useRef<AMapMarker[]>([]), lastFitSignature = useRef(""), focusedFitSignatureRef = useRef(""), fitContextRef = useRef(""), userHasInteractedWithMap = useRef(false), searchAbortRef = useRef<AbortController | null>(null), searchRequestRef = useRef(0), routeAbortRef = useRef<AbortController | null>(null), routeRequestRef = useRef(0);
   const defaultRouteKey = useRef("");
+  const [selectedLineId, setSelectedLineId] = useState("");
   const [mapAttempt, setMapAttempt] = useState(0), [mapError, setMapError] = useState("");
   const [ready, setReady] = useState(false), [error, setError] = useState(""), [search, setSearch] = useState(""), [searching, setSearching] = useState(false), [searchResults, setSearchResults] = useState<SearchPoi[]>([]), [selectedSearch, setSelectedSearch] = useState<string | null>(null), [selectedMapEntryId, setSelectedMapEntryId] = useState<string | null>(null), [focusedRecommendationId, setFocusedRecommendationId] = useState<string | null>(null), [bindingBookingId, setBindingBookingId] = useState(""), [area, setArea] = useState(() => normalizeMapArea(initialArea, workspace?.cities || [])), [category, setCategory] = useState("all"), [dayFilter, setDayFilter] = useState("all"), [memberFilter, setMemberFilter] = useState(workspace?.memberFilter || workspace?.currentMemberId || "all"), [targetDayId, setTargetDayId] = useState(activeDayId || ""), [routeResults, setRouteResults] = useState<Record<string, AMapRouteResult>>({}), [routeComparisons, setRouteComparisons] = useState<Record<string, Partial<Record<AMapRouteMode, AMapRouteResult>>>>({}), [routeStale, setRouteStale] = useState<Record<string, boolean>>({}), [routing, setRouting] = useState<string | null>(null), [viewport, setViewport] = useState<{ south: number; west: number; north: number; east: number } | null>(null), [manualPoint, setManualPoint] = useState<{ longitude: number; latitude: number } | null>(null);
   const activeDay = workspace?.days.find((day) => day.id === activeDayId) || workspace?.days[0];
@@ -95,6 +96,8 @@ function PlanMapContent({ slug, places = [], workspace, activeDayId, mapMode = "
       focusDayId: overviewDayId,
     });
   }, [compact, mapMode, memberFilter, overviewDayId, workspace]);
+  const selectedLine = overview?.lines.find(line => line.id === selectedLineId);
+  const selectedEstimate = selectedLine && routeResults[selectedLine.id]?.mode === selectedLine.mode ? routeResults[selectedLine.id] : undefined;
   const mapEntries = useMemo<MapEntry[]>(() => {
     if (overview) return overview.markers.map(marker => ({
       place: marker.place,
@@ -226,18 +229,26 @@ function PlanMapContent({ slug, places = [], workspace, activeDayId, mapMode = "
       return marker;
     });
     markerObjects.current = markers;
+    const overviewLines = new Map(overview?.lines.map(line => [line.id, line]));
+    const routeOverlay = (id: string, options: Record<string, unknown>) => {
+      const polyline = new AMap.Polyline(options);
+      if (!compact && overviewLines.has(id)) polyline.on?.("click", () => setSelectedLineId(id));
+      return polyline;
+    };
     const lines = Object.entries(routeResults).flatMap(([segmentId, route]) => {
+      const overviewLine = overviewLines.get(segmentId);
+      if (overview && (!overviewLine || overviewLine.mode === "ground" || overviewLine.mode === "day_tour")) return [];
       const segment = daySegments.find((candidate) => candidate.id === segmentId);
       const cityName = segment ? workspace?.cities.find((city) => city.id === segment.from.place.cityId)?.name : null;
-      const legLines = (route.steps || []).filter((leg) => leg.polyline?.length > 1).map((leg) => new AMap.Polyline({ path: leg.polyline, strokeColor: overview && leg.mode === "walking" ? overviewModeStyle.walking.color : transitLegStrokeColor(leg, cityName), strokeWeight: 5, strokeOpacity: .88, showDir: true }));
+      const legLines = (route.steps || []).filter((leg) => leg.polyline?.length > 1).map((leg) => routeOverlay(segmentId, { path: leg.polyline, strokeColor: overview && leg.mode === "walking" ? overviewModeStyle.walking.color : transitLegStrokeColor(leg, cityName), strokeWeight: 5, strokeOpacity: .88, showDir: true }));
       if (legLines.length) return legLines;
       const strokeColor = overview ? overviewModeStyle[route.mode].color : routeStrokeColor(route.mode, route.steps || [], cityName);
-      return (route.polylines || []).map((path) => new AMap.Polyline({ path, strokeColor, strokeWeight: 5, strokeOpacity: .88, showDir: true }));
+      return (route.polylines || []).map((path) => routeOverlay(segmentId, { path, strokeColor, strokeWeight: 5, strokeOpacity: .88, showDir: true }));
     });
     const schematicLines = (overview?.lines || []).filter(line => {
       const route = routeResults[line.id];
-      return !route?.polylines?.some(path => path.length > 1) && !route?.steps?.some(step => (step.polyline?.length || 0) > 1);
-    }).map(line => new AMap.Polyline({
+      return !route || line.mode === "ground" || line.mode === "day_tour" || (!route.polylines?.some(path => path.length > 1) && !route.steps?.some(step => (step.polyline?.length || 0) > 1));
+    }).map(line => routeOverlay(line.id, {
       path: line.path,
       strokeColor: overviewModeStyle[line.mode].color,
       strokeOpacity: overviewDayId && !line.highlighted ? .34 : .86,
@@ -254,7 +265,7 @@ function PlanMapContent({ slug, places = [], workspace, activeDayId, mapMode = "
     });
     overlays.current = [...schematicLines, ...lines, ...markers, ...resultMarkers];
     if (overlays.current.length) map.add(overlays.current);
-  }, [dayFilter, dayHighlightIds, focusedRecommendationId, mapEntries, mapMode, overview, overviewDayId, ready, routeResults, searchResults, selectedMapEntryId, selectedSearch, visible]);
+  }, [compact, dayFilter, dayHighlightIds, focusedRecommendationId, mapEntries, mapMode, overview, overviewDayId, ready, routeResults, searchResults, selectedMapEntryId, selectedSearch, visible]);
   useEffect(() => { const map = mapRef.current; if (!ready || !map || !focusedRecommendationId || !focusedEntries.length || userHasInteractedWithMap.current || focusedFitSignatureRef.current === focusedFitSignature) return; const groupMarkers = markerObjects.current.filter((_, index) => visible[index]?.recommendations?.some(({ id }) => id === focusedRecommendationId)); if (groupMarkers.length) { focusedFitSignatureRef.current = focusedFitSignature; map.setFitView(groupMarkers); } }, [focusedEntries, focusedFitSignature, focusedRecommendationId, ready, visible]);
   useEffect(() => {
     const map = mapRef.current;
@@ -522,6 +533,18 @@ function PlanMapContent({ slug, places = [], workspace, activeDayId, mapMode = "
         <span key={style.label}><i style={{ borderColor: style.color }} />{style.label}</span>
       )}
       {overview.lines.length > 0 && <small>虚线为方向示意</small>}
+    </div>}
+    {!compact && overview && overview.lines.length > 0 && <div className="trip-map-picked">
+      <label>路段详情 <select value={selectedLine?.id || ""} onChange={event => setSelectedLineId(event.target.value)}>
+        <option value="">选择路段</option>
+        {overview.lines.map(line => <option key={line.id} value={line.id}>{line.fromName} → {line.toName} · {line.label}</option>)}
+      </select></label>
+      {selectedLine && <p role="status">
+        <strong>{selectedLine.fromName} → {selectedLine.toName}</strong> · {selectedLine.label}
+        {selectedEstimate && (selectedEstimate.distanceMeters != null || selectedEstimate.durationSeconds != null)
+          ? ` · 高德估算 ${[selectedEstimate.distanceMeters != null ? distance(selectedEstimate.distanceMeters) : "", selectedEstimate.durationSeconds != null ? minutes(selectedEstimate.durationSeconds) : ""].filter(Boolean).join(" / ")}`
+          : " · 暂无里程或用时"}
+      </p>}
     </div>}
     {overview && selectedMapEntryId && <div className="trip-map-picked" role="status">
       {overview.markers.find(marker => marker.place.id === selectedMapEntryId)?.place.name}

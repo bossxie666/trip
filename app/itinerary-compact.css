@@ -269,6 +269,16 @@
   color: var(--journal-ink, #173047);
 }
 
+.trip-map-picked select {
+  max-width: 100%;
+  min-height: 44px;
+}
+
+.trip-map-picked p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
 .trip-map-key span {
   display: inline-flex;
   align-items: center;

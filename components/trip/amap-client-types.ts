@@ -20,7 +20,7 @@ export type AMapMarker = { on?(event: string, handler: () => void): void };
 export type AMapNamespace = {
   Map: new (container: HTMLDivElement, options: Record<string, unknown>) => AMapObject;
   Marker: new (options: Record<string, unknown>) => AMapMarker;
-  Polyline: new (options: Record<string, unknown>) => unknown;
+  Polyline: new (options: Record<string, unknown>) => { on?(event: string, handler: () => void): void };
 };
 
 declare global {

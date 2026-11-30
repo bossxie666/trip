@@ -9,7 +9,7 @@ type Point = Pick<TimelinePlace, "id" | "name" | "cityId" | "address"> & { latit
 type MapMode = AMapRouteMode | "rail" | "ground" | "day_tour" | "flight" | "ferry" | "unknown";
 type Marker = { place: Point; nodeId: string; kind: "itinerary" | "booking"; highlighted: boolean; number?: number };
 export type TripMapOverview = { markers: Marker[]; lines: Line[] };
-type Line = { id: string; mode: MapMode; label: string; path: [[number, number], [number, number]]; highlighted: boolean };
+type Line = { id: string; mode: MapMode; label: string; fromName: string; toName: string; path: [[number, number], [number, number]]; highlighted: boolean };
 
 export const overviewModeStyle: Record<MapMode, { label: string; color: string }> = {
   walking: { label: "步行", color: "#248263" },
@@ -70,7 +70,7 @@ export function buildTripMapOverview({ nodesByDay, edgesByDay, preferences, memb
     if (!hasCoordinates(from.place) || !hasCoordinates(to.place) || sameRoutePlace(from.place, to.place)) return;
     if (from.booking?.status === "cancelled" || to.booking?.status === "cancelled") return;
     lines.push({
-      id, mode, label, highlighted: from.dayId === focusDayId || to.dayId === focusDayId,
+      id, mode, label, fromName: from.place.name, toName: to.place.name, highlighted: from.dayId === focusDayId || to.dayId === focusDayId,
       path: [[from.place.longitude, from.place.latitude], [to.place.longitude, to.place.latitude]],
     });
   }

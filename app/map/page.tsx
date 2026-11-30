@@ -6,6 +6,8 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import "../workspace-base.css";
 import { listTrips } from "@/services/trip-repository.server";
 
+export const metadata = { title: "旅行地图 · Trip Bossxie" };
+
 export default async function MapPage() {
   const current = await getCurrentMember();
   if (!current) redirect("/unlock?returnTo=%2Fmap");
