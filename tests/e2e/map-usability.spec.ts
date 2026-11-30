@@ -75,6 +75,14 @@ test("arbitrary trip cities filter map search and repeated places do not request
     await bindDialog.getByRole("button", { name: "绑定", exact: true }).click();
     await expect(page.getByRole("heading", { name: "重复集合点", exact: true })).toHaveCount(3);
     await expect(page.getByRole("heading", { name: "尚未关联的叫法", exact: true })).toHaveCount(0);
+    expect((await fixtureRequest(page, "POST", `${root}/plan/items`, { dayId: trip.days[0].id, placeId: otherDayPlace.id, itemType: "place" })).status()).toBe(201);
+    await page.reload();
+    const segment = page.locator(".local-route-control");
+    await segment.getByRole("button", { name: "一日游", exact: true }).click();
+    await expect(segment.getByText("一日游", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(segment.getByText("一日游", { exact: true })).toBeVisible();
+    expect(routeRequests).toBe(0);
   } finally { await fixtureRequest(page, "DELETE", root); }
 });
 

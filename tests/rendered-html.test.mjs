@@ -1394,7 +1394,7 @@ test("validates E1 URL state and renders map and budget views", async () => {
   const mapResponse = await render("/trips/shanghai-hangzhou-2026/plan?view=map&mode=library&day=trip-shanghai-hangzhou-2026-day-2"), map = await mapResponse.text();
   assert.match(map, /攻略地图/); assert.match(map, /高德地图/); assert.match(map, /淡色 Marker/);
   const budget = await (await render("/trips/shanghai-hangzhou-2026/plan?view=budget&day=trip-shanghai-hangzhou-2026-day-3")).text();
-  assert.match(budget, /我的费用/); assert.match(budget, /¥639\.11/); assert.match(budget, /我的费用待确认/); assert.match(budget, /订单总价不会直接算入个人费用/);
+  assert.match(budget, /我的费用/); assert.match(budget, /¥639\.11/); assert.match(budget, /订单未录入分摊/); assert.match(budget, /订单总价不会直接算入个人费用/);
 });
 
 test("keeps production workspace navigation targets and member perspective semantics", async () => {
@@ -1667,17 +1667,25 @@ test("persists every local RoutePreference mode and restores the Planning segmen
     bookings: DB.database.prepare("SELECT count(*) count FROM bookings WHERE trip_id = ?").get(trip.id).count,
     bookingCostLines: DB.database.prepare("SELECT count(*) count FROM booking_cost_lines WHERE booking_id IN (SELECT id FROM bookings WHERE trip_id = ?)").get(trip.id).count,
   };
-  for (const mode of ["transit", "taxi", "walking", "bicycling"]) {
-    const route = await render(`/api/trips/${trip.slug}/plan/routes`, { method: "POST", body: { originPlaceId: items[0].place_id, destinationPlaceId: items[1].place_id, mode } });
-    assert.equal(route.status, 200);
-    const routeBody = await route.json();
-    assert.equal(routeBody.route.quote.currency, "CNY");
-    assert.equal(routeBody.route.quote.source, "amap");
-    assert.equal(routeBody.route.quote.basis, mode === "transit" ? "per_person" : mode === "taxi" ? "per_vehicle" : "free");
-    assert.equal(routeBody.route.quote.amountMinor, mode === "transit" ? 700 : mode === "taxi" ? 11600 : 0);
+  for (const mode of ["transit", "taxi", "walking", "bicycling", "ground", "day_tour"]) {
+    const recorded = mode === "ground" || mode === "day_tour";
+    if (!recorded) {
+      const route = await render(`/api/trips/${trip.slug}/plan/routes`, { method: "POST", body: { originPlaceId: items[0].place_id, destinationPlaceId: items[1].place_id, mode } });
+      assert.equal(route.status, 200);
+      const routeBody = await route.json();
+      assert.equal(routeBody.route.quote.currency, "CNY");
+      assert.equal(routeBody.route.quote.source, "amap");
+      assert.equal(routeBody.route.quote.basis, mode === "transit" ? "per_person" : mode === "taxi" ? "per_vehicle" : "free");
+      assert.equal(routeBody.route.quote.amountMinor, mode === "transit" ? 700 : mode === "taxi" ? 11600 : 0);
+    }
     const save = await render(`/api/trips/${trip.slug}/plan/preferences`, { method: "PUT", body: { dayId, fromSource: "itinerary", fromId: items[0].id, toSource: "itinerary", toId: items[1].id, preferredMode: mode } });
     assert.equal(save.status, 200);
     assert.equal(DB.database.prepare("SELECT preferred_mode FROM route_preferences WHERE trip_id = ? AND day_id = ?").get(trip.id, dayId).preferred_mode, mode);
+    if (recorded) {
+      const map = await render(`/api/trips/${trip.slug}/plan/map-overview?day=${dayId}`);
+      assert.equal(map.status, 200);
+      assert.ok((await map.json()).overview.lines.some(line => line.mode === mode));
+    }
   }
   assert.deepEqual({
     expenses: DB.database.prepare("SELECT count(*) count FROM expenses WHERE trip_id = ?").get(trip.id).count,
@@ -1687,6 +1695,7 @@ test("persists every local RoutePreference mode and restores the Planning segmen
   const html = await (await render(`/trips/${trip.slug}/plan?view=planning&day=${dayId}`)).text();
   assert.match(html, /data-timeline-edge-kind="local"/);
   assert.match(html, /data-timeline-edge-state="selected"/);
+  assert.match(html, /<b>一日游<\/b>/);
   assert.equal((await render(`/api/trips/${trip.slug}`, { method: "DELETE" })).status, 200);
 });
 
@@ -1801,7 +1810,7 @@ test("keeps budget plans, expenses, and booking edits member-scoped", async () =
   assert.equal(DB.database.prepare("SELECT json_group_array(json_object('day',day_id,'place',place_id,'sort',sort_order)) value FROM (SELECT * FROM day_places ORDER BY day_id, sort_order)").get().value, legacyDayBefore);
   assert.equal(DB.database.prepare("SELECT json_group_array(json_object('trip',trip_id,'place',place_id,'status',plan_status)) value FROM (SELECT * FROM trip_places ORDER BY trip_id, place_id)").get().value, legacyTripBefore);
   const finalHtml = await (await render("/trips/shanghai-hangzhou-2026/plan?view=budget")).text();
-  assert.match(finalHtml, /value="120\.00"/); assert.match(finalHtml, /共享晚餐均摊/); assert.match(finalHtml, /我的费用待确认/);
+  assert.match(finalHtml, /value="120\.00"/); assert.match(finalHtml, /共享晚餐均摊/); assert.match(finalHtml, /订单未录入分摊/);
 });
 
 test("keeps knowledge unchanged on validation and transactional write failures", async () => {
@@ -2311,6 +2320,10 @@ test("paginates album dates and filters without missing photos or limiting full 
     assert.match(favoritesPlan.join(" "), /idx_album_media_favorite_calendar/);
     console.info(JSON.stringify({ type: "album_query_plan", before, after, favoritesPlan }));
     const path = `/api/albums/${album.id}`;
+    const detailHtml = await (await render(`/albums/${album.id}`)).text();
+    assert.match(detailHtml.replaceAll("<!-- -->", ""), /加载更多 · 24\s*\/\s*245/);
+    assert.equal((detailHtml.match(/<img[^>]*src="[^"]*album-page-regression-[^"]*variant=thumb"/g) || []).length, 24);
+
     const first = (await (await render(`${path}?limit=40`)).json()).album;
     assert.equal(first.photos.length, 40);
     assert.equal(first.pagination.total, 245);
@@ -2347,7 +2360,7 @@ test("paginates album dates and filters without missing photos or limiting full 
     assert.equal((await render(`${path}?limit=40`)).status, 403);
     await loginAs("nini");
     const html = await (await render(`/albums/${album.id}`)).text();
-    assert.equal((html.match(/class="album-photo-tile/g) || []).length, 60);
+    assert.equal((html.match(/class="album-photo-tile/g) || []).length, 24);
     assert.doesNotMatch(html, /album-page-regression-200\.jpg/);
   } finally {
     await loginAs("nini");

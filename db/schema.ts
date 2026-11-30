@@ -1,3 +1,4 @@
+import { ROUTE_PREFERENCE_MODES } from "../models/planning.ts";
 import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 
@@ -628,7 +629,7 @@ export const routePreferenceRecords = sqliteTable("route_preferences", {
   toSource: text("to_source").notNull(),
   toId: text("to_id").notNull(),
   memberId: text("member_id").references(() => memberRecords.id, { onDelete: "restrict" }),
-  preferredMode: text("preferred_mode", { enum: ["walking", "transit", "subway", "bus", "mixed_transit", "taxi", "bicycling"] }).notNull(),
+  preferredMode: text("preferred_mode", { enum: ROUTE_PREFERENCE_MODES }).notNull(),
   createdByMemberId: text("created_by_member_id").references(() => memberRecords.id, { onDelete: "set null" }),
   updatedByMemberId: text("updated_by_member_id").references(() => memberRecords.id, { onDelete: "set null" }),
   createdAt: text("created_at").notNull(),

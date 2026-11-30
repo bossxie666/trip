@@ -1,5 +1,6 @@
 "use client";
 
+import { isRecordedTransport, type RoutePreferenceMode } from "@/models/planning";
 import { sameRoutePlace } from "@/services/route-location";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AMapRouteMode, AMapRouteResult } from "@/services/amap/amap-types";
@@ -9,7 +10,7 @@ import { estimateTransportCost, mergeTransportParticipantStates, type TransportP
 type Stop = { id: string; title: string; place: { id: string; cityId: string }; memberStates?: Record<string, TransportParticipantState> };
 type Segment = { id: string; from: Stop; to: Stop; crossCity: boolean };
 type Day = { id: string; label: string };
-type Preference = { dayId: string; fromId: string; toId: string; memberId: string | null; preferredMode: AMapRouteMode };
+type Preference = { dayId: string; fromId: string; toId: string; memberId: string | null; preferredMode: RoutePreferenceMode };
 export type EstimateSnapshot = { knownMinor: number; pendingCount: number; loadedCount: number };
 
 const modeLabels: Partial<Record<AMapRouteMode, string>> = { transit: "公共交通", subway: "公共交通", bus: "公共交通", mixed_transit: "公共交通", taxi: "打车", walking: "步行", bicycling: "骑行" };
@@ -19,7 +20,7 @@ const distance = (meters: number | null) => meters == null ? "距离待确认" :
 export function EstimatedTransport({ slug, days, segmentsByDay, preferences, currentMemberId, onEstimateChange }: { slug: string; days: Day[]; segmentsByDay?: Record<string, Segment[]>; preferences?: Preference[]; currentMemberId?: string | null; onEstimateChange?: (snapshot: EstimateSnapshot) => void }) {
   const selectedSegments = useMemo(() => days.flatMap((day) => (segmentsByDay?.[day.id] || []).filter((segment) => !segment.crossCity && !sameRoutePlace(segment.from.place, segment.to.place)).flatMap((segment) => {
     const preference = preferences?.find((entry) => entry.dayId === day.id && entry.fromId === segment.from.id && entry.toId === segment.to.id && entry.memberId === currentMemberId);
-    return preference ? [{ day, segment, mode: preference.preferredMode }] : [];
+    return preference && !isRecordedTransport(preference.preferredMode) ? [{ day, segment, mode: preference.preferredMode }] : [];
   })), [currentMemberId, days, preferences, segmentsByDay]);
   const [results, setResults] = useState<Record<string, AMapRouteResult>>({}), [failures, setFailures] = useState<Record<string, true>>({}), [loading, setLoading] = useState(false);
   const loadEstimates = useCallback(async () => {

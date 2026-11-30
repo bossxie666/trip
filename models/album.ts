@@ -1,3 +1,5 @@
+export const ALBUM_INITIAL_PHOTO_LIMIT = 24;
+
 export type AlbumPhoto = {
   assetId: string; filename: string; sortOrder: number; capturedAt: string; uploadedByMemberId?: string | null;
   isFavorite: boolean; tagIds: string[];
