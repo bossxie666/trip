@@ -252,7 +252,7 @@ if (!manuallyPaused) play();
 const stateKey=data.memberId?"trip-home-book:"+data.memberId:null;let restored;try{const saved=stateKey?JSON.parse(sessionStorage.getItem(stateKey)):null;if(saved&&saved.open===true&&Number.isInteger(saved.page)&&saved.page>=1&&saved.page<=3)restored={open:true,page:saved.page};}catch{/* Storage unavailable: keep normal opening behavior. */}
 const chapterObserver=new MutationObserver(()=>{const links=$("scene-links");if(!links)return;const page=$("scene-wrap").dataset.page;const state=$("scene-wrap").dataset.state;if(stateKey&&(state==="open"||state==="closed")){try{sessionStorage.setItem(stateKey,JSON.stringify({open:state==="open",page:Number(page)}))}catch{/* Navigation works without storage. */}}const items=$("scene-wrap").dataset.state!=="open"?[]:page==="2"?data.trips:page==="3"?data.albums:[];links.replaceChildren();items.slice(0,2).forEach(item=>{const a=document.createElement("a");a.href=item.href;a.textContent=item.title;links.append(a)});});chapterObserver.observe($("scene-wrap"),{attributes:true,attributeFilter:["data-page","data-state"]});let sceneCleanup,sceneLoading;
 const sceneWrap=$("scene-wrap"),openButton=$("scene-open");sceneWrap.tabIndex=0;
-let preparedScene, warmIdle=0;
+let preparedScene;
 function prepareScene(){
  if(!preparedScene)preparedScene=import("./scene.js?v=navigation-20261106").catch(error=>{preparedScene=null;throw error});
  return preparedScene;
@@ -260,11 +260,6 @@ function prepareScene(){
 const warmScene=()=>{if(!document.hidden)void prepareScene().catch(()=>{});};
 sceneWrap.addEventListener("pointerenter",warmScene,{once:true,signal:lifetime.signal});
 sceneWrap.addEventListener("focusin",warmScene,{once:true,signal:lifetime.signal});
-const warmWhenIdle=()=>{
- if(navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||""))return;
- if("requestIdleCallback" in window)warmIdle=requestIdleCallback(warmScene,{timeout:2000});
-};
-if(document.readyState==="complete")warmWhenIdle();else window.addEventListener("load",warmWhenIdle,{once:true,signal:lifetime.signal});
 async function loadScene(openOnMount){
  if(sceneLoading)return sceneLoading;
  sceneLoading=(async()=>{openButton.disabled=true;openButton.textContent="正在打开…";sceneWrap.dataset.state="loading";let timeout;
@@ -277,5 +272,5 @@ openButton.onclick=()=>void loadScene(true);$("scene-canvas").onclick=()=>void l
 sceneWrap.onkeydown=e=>{if(e.target.closest("button,a,input"))return;if(e.key==="Enter"||e.key===" "){e.preventDefault();void loadScene(true)}};
 if(restored)void loadScene(false);else sceneWrap.dataset.state="closed";
 
-return ()=>{if(warmIdle)cancelIdleCallback(warmIdle);stopImages();railObserver.disconnect();sight.disconnect();cancelAnimationFrame(frame);lifetime.abort();chapterObserver.disconnect();clearTimeout(timer);clearDiscClick();playRequest++;audio.onplay=audio.onpause=audio.onended=audio.onerror=null;audio.pause();audio.removeAttribute("src");audio.load();sceneCleanup?.();root.querySelectorAll("dialog[open]").forEach(d=>d.close());};
+return ()=>{stopImages();railObserver.disconnect();sight.disconnect();cancelAnimationFrame(frame);lifetime.abort();chapterObserver.disconnect();clearTimeout(timer);clearDiscClick();playRequest++;audio.onplay=audio.onpause=audio.onended=audio.onerror=null;audio.pause();audio.removeAttribute("src");audio.load();sceneCleanup?.();root.querySelectorAll("dialog[open]").forEach(d=>d.close());};
 }

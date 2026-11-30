@@ -72,3 +72,19 @@ test("a delayed desk stylesheet leaves the poster visible without inserting unst
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   } finally { release(); }
 });
+
+
+test("keeps the 3D engine off the idle homepage until opening the book", async ({ page }) => {
+  await enterTestSession(page);
+  const engine = /\/assets\/travel-desk\/vendor\/book-engine\.min\.js/;
+  let requested = false;
+  page.on("request", request => { if (engine.test(request.url())) requested = true; });
+  await page.goto("/");
+  const open = page.locator("#scene-open");
+  await expect(open).toBeVisible();
+  // Observe beyond the former two-second idle prewarm deadline.
+  await page.waitForTimeout(2200);
+  expect(requested).toBe(false);
+  await open.click();
+  await expect.poll(() => requested).toBe(true);
+});
