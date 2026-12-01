@@ -308,6 +308,11 @@
     min-height: 44px;
   }
 
+  .trip-book-chapter-planning .trip-journal-workspace .plan-columns.knowledge-compact {
+    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .trip-journal-workspace .knowledge-compact .itinerary-panel {
     padding: 10px;
   }
