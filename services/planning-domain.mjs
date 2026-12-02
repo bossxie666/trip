@@ -104,7 +104,7 @@ export function buildDayTimeline({ dayDate, timezone, bookings, items, placement
   for (const item of items) {
     const timeMode = item.timeMode || (item.startTimeLocal ? "start_only" : "untimed");
     const timed = timeMode === "start_only" || timeMode === "range";
-    entries.push({ source: "itinerary", sourceId: item.id, entryType: "itinerary-item", bucket: timed ? "timed" : "untimed", title: item.title, timeLocal: item.startTimeLocal || null, endTimeLocal: item.endTimeLocal || null, timeMode, sortOrder: item.sortOrder, locked: item.lockedAt != null });
+    entries.push({ source: "itinerary", sourceId: item.id, entryType: "itinerary-item", bucket: timeMode === "day_start" ? "start-of-day" : timed ? "timed" : "untimed", title: item.title, timeLocal: item.startTimeLocal || null, endTimeLocal: item.endTimeLocal || null, timeMode, sortOrder: item.sortOrder, locked: item.lockedAt != null });
   }
   const bucketOrder = { "start-of-day": 0, timed: 1, untimed: 2, "end-of-day": 3 };
   const placementByKey = new Map((placements || []).map((placement) => [`${placement.sourceType === "itinerary_item" ? "itinerary" : "booking"}:${placement.sourceId}:${placement.anchorType || ""}`, placement.sortOrder]));

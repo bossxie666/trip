@@ -17,7 +17,7 @@ export type CreateItineraryItemInput = {
   note?: string | null;
   startTimeLocal?: string | null;
   endTimeLocal?: string | null;
-  timeMode?: "untimed" | "start_only" | "range" | "all_day" | "opening_hours";
+  timeMode?: "untimed" | "start_only" | "range" | "all_day" | "day_start" | "opening_hours";
   openingHoursNote?: string | null;
   durationMinutes?: number | null;
   sortOrder?: number;
@@ -31,7 +31,7 @@ export type UpdateItineraryItemInput = {
   placeId?: string | null;
   startTimeLocal?: string | null;
   endTimeLocal?: string | null;
-  timeMode?: "untimed" | "start_only" | "range" | "all_day" | "opening_hours";
+  timeMode?: "untimed" | "start_only" | "range" | "all_day" | "day_start" | "opening_hours";
   openingHoursNote?: string | null;
   durationMinutes?: number | null;
   dayId?: string;
