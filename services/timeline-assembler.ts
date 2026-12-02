@@ -149,6 +149,7 @@ function localMinutes(value: string | null | undefined) {
  * of an untimed item simply because its synthetic sortOrder is large.
  */
 function nodeBucket(node: TimelineNode) {
+  if (node.item?.timeMode === "day_start") return 0;
   if (node.nodeKind === "anchor") return node.anchorKind === "end" ? 5 : 0;
   if (node.timeLocal && localMinutes(node.timeLocal) != null) return 1;
   if (node.source === "itinerary" && /退房/.test(node.title) && /酒店|民宿|客栈|旅馆/.test(node.title)) return 1.5;

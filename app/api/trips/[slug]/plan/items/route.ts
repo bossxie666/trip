@@ -10,7 +10,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     const actor = await getCurrentMember();
     if (!actor) return Response.json({ error: "请先验证旅行成员身份。" }, { status: 401 });
     const { slug } = await params;
-    const body = await request.json() as { recommendationId?: string; componentPlaceIds?: string[]; dayId?: string; placeId?: string; providerPlaceId?: string; cityId?: string; title?: string; itemType?: "place" | "meal" | "transit" | "lodging" | "activity" | "note"; note?: string | null; startTimeLocal?: string | null; endTimeLocal?: string | null; timeMode?: "untimed" | "start_only" | "range" | "all_day" | "opening_hours"; openingHoursNote?: string | null; durationMinutes?: number | null; participantMemberIds?: string[] | null };
+    const body = await request.json() as { recommendationId?: string; componentPlaceIds?: string[]; dayId?: string; placeId?: string; providerPlaceId?: string; cityId?: string; title?: string; itemType?: "place" | "meal" | "transit" | "lodging" | "activity" | "note"; note?: string | null; startTimeLocal?: string | null; endTimeLocal?: string | null; timeMode?: "untimed" | "start_only" | "range" | "all_day" | "day_start" | "opening_hours"; openingHoursNote?: string | null; durationMinutes?: number | null; participantMemberIds?: string[] | null };
     const db = getDb();
     const trip = (await db.select({ id: tripRecords.id }).from(tripRecords).where(eq(tripRecords.slug, slug)).limit(1))[0];
     if (!trip || !body.dayId) return Response.json({ error: "行程或日期不存在。" }, { status: 404 });

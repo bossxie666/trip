@@ -76,7 +76,7 @@ export type TimelineItineraryItem = {
   title: string;
   startTimeLocal: string | null;
   endTimeLocal?: string | null;
-  timeMode?: "untimed" | "start_only" | "range" | "all_day" | "opening_hours";
+  timeMode?: "untimed" | "start_only" | "range" | "all_day" | "day_start" | "opening_hours";
   sortOrder: number;
   lockedAt: string | null;
 };
@@ -89,7 +89,7 @@ export type DayTimelineEntry = {
   title: string;
   timeLocal: string | null;
   endTimeLocal?: string | null;
-  timeMode?: "untimed" | "start_only" | "range" | "all_day" | "opening_hours";
+  timeMode?: "untimed" | "start_only" | "range" | "all_day" | "day_start" | "opening_hours";
   sortOrder: number | null;
   anchorKind?: "start" | "stay" | "end" | "timed";
   locked: boolean;

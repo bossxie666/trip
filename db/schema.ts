@@ -553,7 +553,7 @@ export const itineraryItemRecords = sqliteTable("itinerary_items", {
   note: text("note"),
   startTimeLocal: text("start_time_local"),
   endTimeLocal: text("end_time_local"),
-  timeMode: text("time_mode", { enum: ["untimed", "start_only", "range", "all_day", "opening_hours"] }).notNull().default("untimed"),
+  timeMode: text("time_mode", { enum: ["untimed", "start_only", "range", "all_day", "day_start", "opening_hours"] }).notNull().default("untimed"),
   openingHoursNote: text("opening_hours_note"),
   durationMinutes: integer("duration_minutes"),
   sortOrder: integer("sort_order").notNull(),
